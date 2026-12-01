@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-Verbs</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="slides.css?v=3">
+<link rel="stylesheet" href="site.css?v=86">
+<script>
+// coming back from Library or Pute, keep the page hidden until it is put back where the reader left it,
+// so the opening does not flash first. report.js shows it again
+// a reload always starts again at the opening, the pixel P counting 3 2 1, not where the reader was
+var RELOAD = false; try { RELOAD = (performance.getEntriesByType("navigation")[0] || {}).type === "reload"; } catch (e) {}
+if (RELOAD) { try { history.scrollRestoration = "manual"; sessionStorage.removeItem("research-y"); } catch (e) {} }
+try { if (!RELOAD && +sessionStorage.getItem("research-y") > 0 && /\/(library|pute)\.html/.test(document.referrer)) {
+  document.documentElement.classList.add("restoring");
+  document.write('<link rel="expect" href="#page-end" blocking="render">');
+} } catch (e) {}
+</script>
+<style>html.restoring body { visibility: hidden; }</style>
+<script type="speculationrules">{"prerender":[{"source":"list","urls":["index.html","library.html","pute.html"],"eagerness":"moderate"}]}</script>
+<script>
+// arriving from another page of the site, start under the colour that page grew into, so nothing shows before it
+try { var PT = { "index.html": "#f65720", "library.html": "#fff001", "pute.html": "#000000" }[sessionStorage.getItem("pt")]; if (PT) { document.documentElement.setAttribute("data-pt", ""); document.documentElement.style.setProperty("--ptc", PT); } } catch (e) {}
+</script>
+</head>
+<body class="page-research">
+<nav class="tabs" aria-label="Sections"><a href="index.html" aria-current="page">Research</a><a href="library.html"><span class="tno n6">06</span>Library</a><a href="pute.html"><span class="tno n7">07</span><s>Com</s>pute</a></nav>
+
+<!-- opening. The 3D P made of cells (../p-home/p-field-3d.html) loops full screen. Scrolling turns it into a solid
+     black Arial P, the way the core word sits in p-cloud, which shrinks into the title, and the tabs come in.
+     Earlier openings in old/v5 and before. -->
+<header class="hero">
+  <div class="pin">
+    <iframe class="cellp" src="../p-home/p-field-3d.html" title="P, made of cells" tabindex="-1" aria-hidden="true"></iframe>
+    <canvas class="solidp" aria-hidden="true"></canvas>
+    <div class="title">
+      <h1><span class="p-slot">P</span><span class="rest">-verbs</span><i class="bl"></i></h1>
+      <p class="sub">A research report on one letter and the 581 English verbs that begin with it.</p>
+    </div>
+    <div class="scrollcue" aria-hidden="true"><span>scroll</span><b>↓</b></div>
+  </div>
+</header>
+
+<main>
+
+<!-- 1 -->
+<article class="ch" id="ch1" data-ch="1">
+  <div class="head"><span class="no">01</span><h2>The mouth</h2></div>
+  <p class="prose pp-body">Every interface is built from verbs, and each one carries a worldview about who acts and what is left to the person. My four weekly verbs, ping, poke, pass and pair, were all already the machine&rsquo;s. My project follows a whole family of verbs, the 581 single-word English verbs that begin with P, from the mouth to the hand to the machine, and records what I found along the way. Then it adds one. Compute is a person and a machine doing one thing together, and with <i>com</i>, together, struck out, what is left is <i>pute</i>, the person&rsquo;s part. I ask what that part is. I treat the verbs, after Richard Serra&rsquo;s <i>Verb List</i>, as a score, a list of acts that can each be performed.</p>
+  <p class="prose pp-body">P begins in the mouth. The Phoenician letter <i>pe</i> is read as mouth, and the sound is still a press and release of the lips.</p>
+  <div class="plate" id="fig-1-1" data-fig="1.1" data-cap="The letter chain. Phoenician pe, Greek pi, Latin p.">
+  <figure class="fig"><div class="stage">
+    <section class="slide s2">
+      <div class="s2-glyphs"><div>
+        <div class="g" data-say="pe"><svg class="dg" viewBox="0 0 260 700" role="img" aria-label="Phoenician letter pe"><path d="M70 700 H110 L260 280 V90 L190 0 H70 L0 90 V200 H90 V130 H170 V260 Z"/></svg><div class="lab"><b>pe</b>Phoenician, mouth</div></div>
+        <div class="g" data-say="pi"><svg class="dg" viewBox="0 0 300 700" role="img" aria-label="Greek letter pi"><path d="M0 700 H40 V180 H260 V700 H300 V70 L245 0 H0 Z"/></svg><div class="lab"><b>pi</b>Greek</div></div>
+        <div class="g" data-say="P"><svg class="dg" viewBox="50 0 196 700" role="img" aria-label="Latin letter P"><path d="M90 700 L90 539 L166 539 L246 421 L246 98 L186 0 L50 0 L50 700 Z M90 197 L166 197 L206 257 L206 282 L166 342 L90 342 Z"/></svg><div class="lab"><b>p</b>Latin</div></div>
+      </div></div>
+    </section>
+  </div></figure>
+  <p class="cap"><b>Fig. 1.1</b></p>
+</div>
+  <p class="src">Source. Wikipedia, &ldquo;Pe (Semitic Letter).&rdquo;</p>
+</article>
+
+<!-- 2 -->
+<article class="ch" id="ch2" data-ch="2">
+  <div class="head"><span class="no">02</span><h2>The hand</h2></div>
+  <p class="prose pp-lead">P is born in the mouth and becomes an act of the hand.</p>
+  <p class="prose pp-body">The same gesture passed to the hand in the screw press, and around 1440 to Gutenberg&rsquo;s press, where one pull of the bar made one impression. A key on a keyboard is that motion made smaller, and each press puts one input into the machine. The history of P is a short history of an act moving from the body to the machine.</p>
+  <div class="plate" id="fig-2-1–2-5" data-fig="2.1–2.5" data-cap="Treading grapes, inking the type, pulling the bar, lifting the sheet. An Albion hand press, still pulling.">
+  <figure class="fig"><div class="stage">
+    <section class="slide s3">
+      <svg class="lines"></svg>
+      <div class="s3-word" id="s3-from">press<span>h</span></div>
+      <img class="s3-small i1" src="assets/press-1-wine.jpg" alt="Treading grapes in a vat, Tacuinum sanitatis, about 1390">
+      <img class="s3-small i2" src="assets/press-2-ink.jpg" alt="A printer inking the type, Jost Amman, 1568">
+      <img class="s3-small i3" src="assets/press-3-bar.jpg" alt="A pressman pulling the bar, Encyclopédie plate">
+      <img class="s3-small i4" src="assets/press-4-sheet.jpg" alt="A printer lifting the sheet, Jost Amman, 1568">
+      <iframe class="s3-press" src="assets/demos/press/index.html" title="An Albion hand press, pulling and squashing the word press" tabindex="-1" scrolling="no"></iframe>
+      <div class="s3-q">What happens to a verb when a machine does it?</div>
+    </section>
+  </div></figure>
+  <p class="cap"><b>Fig. 2.1–2.5</b></p>
+</div>
+  <p class="src">Source. Wikipedia, &ldquo;Printing Press.&rdquo; Image credits in the back matter.</p>
+</article>
+
+<!-- 3 -->
+<article class="ch" id="ch3" data-ch="3">
+  <div class="head"><span class="no">03</span><h2>The machine</h2></div>
+  <p class="prose pp-body">Sorting the 581 shows what computing kept. It borrowed fifty-three, such as push, paste, post, pin and print, and their outcome is known before the act. Put a file in a folder and only its place changes. In WordNet they make up 15 to 18 percent of the verbs of moving and connecting, but only five of the 114 verbs of change, such as peel, prune, pound and polish. You only learn how far to peel an orange while you are peeling it.</p>
+  <div class="plate" id="fig-3-1" data-fig="3.1" data-cap="All 581 P-verbs in WordNet 3.0, three ways. All, the ones computing took, and the verbs of change.">
+  <figure class="fig fill"><div class="stage">
+    <section class="slide s5 s-field">
+      <div class="field-head"><div class="fh-title">581 P-VERBS (WORDNET 3.0)</div></div>
+      <div class="field">
+        <div class="fblock native"><div class="flabel">computer-native · 3</div><div class="frows"></div></div>
+        <div class="fblock borrowed"><div class="flabel">borrowed by computing · 53</div><div class="frows"></div></div>
+        <div class="fblock human"><div class="flabel">still only human · 525</div><div class="frows"></div></div>
+      </div>
+      <i data-step="1" hidden></i><i data-step="2" hidden></i>
+    </section>
+  </div>
+  <div class="states" role="group" aria-label="Show the 581 three ways">
+    <button type="button" data-n="0" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg><span>All 581</span></button>
+    <button type="button" data-n="1" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2.5 22 21H2z"/></svg><span>The 56 computing took</span></button>
+    <button type="button" data-n="2" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/></svg><span>And the verbs of change</span></button>
+  </div>
+  </figure>
+  <p class="cap"><b>Fig. 3.1</b></p>
+</div>
+  <p class="prose pp-body">Fig. 3.1 lays out all 581. Three were born with computing, paginate, parallelize and podcast. Fifty-three were borrowed from people, and the other 525 are still only ours. The borrowed verbs did not arrive empty. Each one brought a root from before the machine, and some of those roots held time, to hang, to stand through, to go forward. Fig. 3.2 follows seven of them back.</p>
+<div class="plate" id="fig-3-2" data-fig="3.2" data-cap="The machine&rsquo;s P-verbs and what their roots held. Many of them carried time.">
+  <table class="roots">
+    <thead><tr><th>verb</th><th>in the machine</th><th>root</th></tr></thead>
+    <tbody>
+      <tr><td>press</td><td>a key goes down</td><td>Latin <i>pressare</i>, to push down</td></tr>
+      <tr><td>post</td><td>a message goes up</td><td>a relay station for letters along a road</td></tr>
+      <tr><td>pend</td><td>a task waits</td><td>Latin <i>pendere</i>, to hang</td></tr>
+      <tr><td>persist</td><td>data survives a restart</td><td>Latin <i>persistere</i>, to stand through</td></tr>
+      <tr><td>process</td><td>data is run through steps</td><td>Latin <i>processus</i>, a going forward</td></tr>
+      <tr><td>parse</td><td>text is split into parts</td><td>Latin <i>pars</i>, a part, as in a part of speech</td></tr>
+      <tr><td>patch</td><td>a file mends a program</td><td>a piece of cloth, origin uncertain</td></tr>
+    </tbody>
+  </table>
+  <p class="cap"><b>Fig. 3.2</b></p>
+</div>
+  <p class="src">Source. Miller, &ldquo;WordNet,&rdquo; 1995. Etymologies from the OED.</p>
+
+  <!-- ping, poke, pass, pair. The weekly studies, live. Seeing that all four were already the machine's is what led to sorting the 581 -->
+  <h3 class="weeks-h">Ping, poke, pass, pair</h3>
+  <div class="weeks">
+    <div class="plate week" id="fig-3-4" data-fig="3.3" data-cap="ping, live.">
+      <div class="demo"><iframe src="assets/demos/ping/index.html" title="ping, live demo" loading="lazy"></iframe><a class="open" href="assets/demos/ping/index.html" target="_blank" rel="noopener">open ↗</a></div>
+      <h4>ping</h4>
+      <p class="tags"><span class="tag b">borrowed by computing</span><span class="tag k">contact</span></p>
+      <p class="chain">ping › hit › <b class="r rt">touch</b></p>
+      <p class="cap"><b>Fig. 3.3</b></p>
+    </div>
+    <div class="plate week" id="fig-3-5" data-fig="3.4" data-cap="poke, live.">
+      <div class="demo"><iframe src="assets/demos/poke/index.html" title="poke, live demo" loading="lazy"></iframe><a class="open" href="assets/demos/poke/index.html" target="_blank" rel="noopener">open ↗</a></div>
+      <h4>poke</h4>
+      <p class="tags"><span class="tag b">borrowed by computing</span><span class="tag k">contact</span></p>
+      <p class="chain">poke › jab › thrust › push › <b class="r rm">move</b></p>
+      <p class="cap"><b>Fig. 3.4</b></p>
+    </div>
+    <div class="plate week" id="fig-3-6" data-fig="3.5" data-cap="pass, live.">
+      <div class="demo"><iframe src="assets/demos/pass/index.html" title="pass, live demo" loading="lazy"></iframe><a class="open" href="assets/demos/pass/index.html" target="_blank" rel="noopener">open ↗</a></div>
+      <h4>pass</h4>
+      <p class="tags"><span class="tag b">borrowed by computing</span><span class="tag k">motion</span></p>
+      <p class="chain">pass › <b class="r rm">travel</b></p>
+      <p class="cap"><b>Fig. 3.5</b></p>
+    </div>
+    <div class="plate week" id="fig-3-7" data-fig="3.6" data-cap="pair, live.">
+      <div class="demo"><iframe src="assets/demos/pair/index.html" title="pair, live demo" loading="lazy"></iframe><a class="open" href="assets/demos/pair/index.html" target="_blank" rel="noopener">open ↗</a></div>
+      <h4>pair</h4>
+      <p class="tags"><span class="tag b">borrowed by computing</span><span class="tag k">social</span></p>
+      <p class="chain">pair › unite › <b class="r rt">join</b></p>
+      <p class="cap"><b>Fig. 3.6</b></p>
+    </div>
+  </div>
+  <p class="prose pp-body">Figs. 3.3 to 3.6 are the four verbs I studied week by week. Each is one small contact and one release, and each knows how it ends before it begins. The next chapter asks what kind of verb that is, and which kind computing left with us.</p>
+</article>
+
+<!-- 4 -->
+<article class="ch" id="ch4" data-ch="4">
+  <div class="head"><span class="no">04</span><h2>Certainty and risk</h2></div>
+  <p class="prose pp-body">The designer David Pye divided all making into two kinds. In the workmanship of certainty the result is fixed before work begins, by a jig or a machine. In the workmanship of risk it is never fixed and depends on the maker&rsquo;s judgment at every moment. Among the 581, I found that computing borrowed the verbs of certainty and left the verbs of risk with us. Grammar draws the same line. The linguist Beth Levin sorts verbs of putting and verbs of change of state into separate classes, and change of state is one of the few parts of meaning that English grammar responds to. The glass broke, we say, as if the glass did it alone. No one says the book put on the table.</p>
+  <!-- Fig. 4.1, where they end. Every chain is the verb's first sense followed up WordNet 3.0 to its root, read from p-library.json.
+       Left, verbs computing borrowed. Right, verbs still only human. Earlier this figure was the notebook map, frames/04-notebook.png -->
+  <div class="plate" id="fig-4-2" data-fig="4.1" data-cap="The two drawers. Verbs of certainty and verbs of risk.">
+  <figure class="fig"><div class="stage">
+    <section class="slide s6">
+      <svg class="lines"></svg>
+      <h2 class="s6-h h1">Certainty</h2>
+      <h2 class="s6-h h2">Risk</h2>
+      <div class="s6-frames"></div>
+    </section>
+  </div></figure>
+  <p class="cap"><b>Fig. 4.1</b></p>
+</div>
+<p class="prose pp-body">Computing has answered verbs of change twice, and each answer gives up half. Direct manipulation, named by Ben Shneiderman in 1983, lets the person act in small visible steps and decide when to stop. Yet the verb turns into a tool. No one says erase. They pick up the eraser and rub the picture until it looks right. The act is direct, but the verb has become a noun. AI prompts bring the name back. A person can ask a model to polish a paragraph or prune a block of code, but the model decides how far to go. Philip Agre calls these grammars of action, written so that activity can be captured. In both, I found the person still acting, but no longer with a verb of their own.</p>
+<div class="plate" id="fig-4-3">
+  <figure class="fig"><div class="stage">
+    <section class="slide s8">
+      <div class="s8-p" id="s8-p1">&ldquo;Polish this paragraph.&rdquo;</div>
+      <div class="s8-p" id="s8-p2">&ldquo;Prune this code.&rdquo;</div>
+      <div class="s8-key">With a tool, you hold the agency, but the action has no name.<br>With AI, you name the action, but the machine holds the agency.</div>
+      <svg class="s8-bars" viewBox="0 0 1920 1080">
+        <path style="--d:0" stroke-width="30" d="M150 70 L30 118"/>
+        <path style="--d:1" stroke-width="26" d="M150 70 L60 8"/>
+        <path style="--d:2" stroke-width="26" d="M150 70 L112 262"/>
+        <path style="--d:3" stroke-width="30" d="M150 70 L300 480"/>
+        <path style="--d:4" stroke-width="36" d="M150 70 L440 430"/>
+        <path style="--d:5" stroke-width="38" d="M150 70 L580 335"/>
+        <path style="--d:6" stroke-width="36" d="M150 70 L720 205"/>
+        <path style="--d:8" stroke-width="50" d="M150 70 L800 1040"/>
+      </svg>
+    </section>
+  </div></figure>
+</div>
+  <!-- the bridge from what I found to compute and pute -->
+  <p class="prose pp-body">One verb is missing from all of this, the one the machine is named after. <i>Computer</i> comes from <i>compute</i>, the Latin <i>computare</i>, made of <i>com</i>, together, and <i>putare</i>, to prune a vine, later to settle an account, then to think. Everything I found happens inside that word. The verbs moved from the mouth to the hand to the machine, the machine borrowed the ones whose end is known, and the person kept acting without a verb of their own. <i>Compute</i> names a person and a machine doing one thing together. Strike out <i>com</i> and the machine goes with it. What is left, <i>pute</i>, is not one of the 581. It is the person&rsquo;s part, and the <a href="pute.html"><s>Com</s>pute</a> page asks what that part is.</p>
+  <!-- Fig. 4.2, the argument as sums. Lines come in one at a time, then com and machine are struck out -->
+  <div class="plate" id="fig-4-4" data-fig="4.2" data-cap="The argument as sums. A machine with a verb, a person with a verb, the two together as compute, and what is left when com is struck out.">
+  <div class="eq" id="eq">
+    <div class="eq-r"><span class="l">machine + verb</span><span class="o">=</span><span class="r">the end is known</span></div>
+    <div class="eq-r"><span class="l">person + verb</span><span class="o">=</span><span class="r">the end is judged</span></div>
+    <div class="eq-r"><span class="l"><i>com</i> ( machine + person ) + <i>putare</i></span><span class="o">=</span><span class="r">compute</span></div>
+    <div class="eq-r last"><span class="l"><s><i>com</i></s> ( <s>machine</s> + person ) + <i>pute</i></span><span class="o">=</span><span class="r"><a class="q" href="pute.html">?</a></span></div>
+  </div>
+  <p class="cap"><b>Fig. 4.2</b></p>
+  </div>
+  <script>
+  (() => { const eq = document.getElementById("eq"); if (!eq) return;
+    new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { eq.classList.add("on"); io.disconnect(); } }, { threshold: .5 }).observe(eq); })();
+  </script>
+  <p class="src">Source. Pye 1968. Levin 1993. Shneiderman 1983. Agre 1994. <i>Oxford English Dictionary</i>, &ldquo;compute, v.&rdquo;</p>
+</article>
+
+<!-- 5 -->
+<article class="ch" id="ch5" data-ch="5">
+  <div class="head"><span class="no">05</span><h2>Studies</h2></div>
+  <div class="plate wide">
+    <div class="pivot"><iframe src="assets/demos/pivot/index.html" title="Pivot, a block turning through the five-letter P-verbs" loading="lazy" scrolling="no"></iframe></div>
+  </div>
+  <p class="prose pp-body">The project is a research report in five chapters, mouth, hand, machine, certainty and risk, and studies. Seven concrete-poem posters, after James Corner and Alex MacLean&rsquo;s <i>Taking Measures Across the American Landscape</i>, make one argument each. A library holds all 581 verbs, each with its WordNet class and two sentences. Last, <i>pute</i>, compute with <i>com</i> struck out, becomes a dictionary entry with four senses, each acted out by the word itself, to ask what the person&rsquo;s part of computing is. It is the 582nd P-verb, the first one made rather than inherited or borrowed, and it joins the human side.</p>
+  <div class="plate wide">
+  <div class="posters">
+    <figure class="pst" style="--c:1 / span 5;--y:0px"><img src="assets/posters/09-press.jpg?v=4" alt="Poster, Press" loading="lazy"><figcaption>Press</figcaption></figure>
+    <figure class="pst" style="--c:7 / span 4;--y:110px"><img src="assets/posters/11-key.jpg?v=4" alt="Poster, Key" loading="lazy"><figcaption>Key</figcaption></figure>
+    <figure class="pst" style="--c:3 / span 4;--y:40px"><img src="assets/posters/12-tape.jpg?v=4" alt="Poster, Tape" loading="lazy"><figcaption>Tape</figcaption></figure>
+    <figure class="pst" style="--c:8 / span 5;--y:-60px"><img src="assets/posters/14-parse.jpg?v=4" alt="Poster, Parse" loading="lazy"><figcaption>Parse</figcaption></figure>
+    <figure class="pst" style="--c:1 / span 4;--y:30px"><img src="assets/posters/15-pend.jpg?v=4" alt="Poster, Pend" loading="lazy"><figcaption>Pend</figcaption></figure>
+    <figure class="pst" style="--c:6 / span 3;--y:140px"><img src="assets/posters/16-process.jpg?v=4" alt="Poster, Process" loading="lazy"><figcaption>Process</figcaption></figure>
+    <figure class="pst" style="--c:7 / span 6;--y:0px"><img src="assets/posters/17-persist.jpg?v=4" alt="Poster, Persist" loading="lazy"><figcaption>Persist</figcaption></figure>
+    <a class="lib-entry" href="library.html" style="--c:2 / span 5;grid-row:4"><span class="le-k">06</span><span class="le-t">Library</span><span class="le-s">All 581 P-verbs, each with its card and its sentences &rarr;</span></a>
+  </div>
+  </div>
+</article>
+
+<!-- back matter -->
+<article class="ch back" id="back">
+  <div class="head"><span class="no">+</span><h2>Back matter</h2></div>
+  <h3 class="bib-h">Figures</h3>
+  <ol class="figindex"></ol>
+  <h3 class="bib-h">Sources</h3>
+  <div class="shelf-demo"><iframe id="shelf" src="assets/demos/sources/index.html" title="The nine sources on a shelf, by year" loading="lazy"></iframe></div>
+  <div class="kinds-key" aria-hidden="true"><span><i style="background:var(--hl-yellow)"></i>Verbs and words</span><span><i style="background:var(--hl-green)"></i>The hand</span><span><i style="background:var(--hl-lavender)"></i>The machine</span><span><i style="background:var(--hl-pink)"></i>Method</span></div>
+  <details class="bib-all"><summary>All nine as a list</summary>
+  <ol class="bib">
+    <li>Agre, Philip E. &ldquo;Surveillance and Capture. Two Models of Privacy.&rdquo; <i>The Information Society</i> 10, no. 2 (1994): 101–27.</li>
+    <li>Corner, James, and Alex S. MacLean. <i>Taking Measures Across the American Landscape</i>. New Haven: Yale University Press, 1996.</li>
+    <li>Levin, Beth. <i>English Verb Classes and Alternations. A Preliminary Investigation</i>. Chicago: University of Chicago Press, 1993.</li>
+    <li>Miller, George A. &ldquo;WordNet. A Lexical Database for English.&rdquo; <i>Communications of the ACM</i> 38, no. 11 (1995): 39–41.</li>
+    <li><i>Oxford English Dictionary</i>. &ldquo;Compute, v.&rdquo; Oxford University Press. https://www.oed.com.</li>
+    <li>Pye, David. <i>The Nature and Art of Workmanship</i>. Cambridge: Cambridge University Press, 1968.</li>
+    <li>Serra, Richard. <i>Verb List</i>. 1967–68. Graphite on paper. Museum of Modern Art, New York.</li>
+    <li>Shneiderman, Ben. &ldquo;Direct Manipulation. A Step Beyond Programming Languages.&rdquo; <i>Computer</i> 16, no. 8 (1983): 57–69.</li>
+    <li>Wikipedia. &ldquo;Pe (Semitic Letter)&rdquo; and &ldquo;Printing Press.&rdquo; Accessed October 26, 2026.</li>
+  </ol>
+  </details>
+  <script>addEventListener("message", e => { if (e.data && e.data.shelfH) document.getElementById("shelf").style.height = e.data.shelfH + "px"; });</script>
+  <h3 class="bib-h">Images</h3>
+  <ol class="bib">
+    <li>Treading grapes. <i>Tacuinum sanitatis</i>, Cod. Vindob. Ser. n. 2644, about 1390. Public domain, via Wikimedia Commons.</li>
+    <li>Inking the type and lifting the sheet. Jost Amman, <i>Buchdrucker</i>, 1568. Public domain, via Wikimedia Commons.</li>
+    <li>Pulling the bar. Goussier and Bénard, <i>Encyclopédie</i>, pl. XIV, Imprimerie. Musée Carnavalet, CC0, via Wikimedia Commons.</li>
+    <li>The press in Fig. 2.5, cut into a collage that moves. Albion hand printing press, A. Wilson and Sons, London, 1850. Powerhouse Collection, Sydney, H3408. Photograph by the Powerhouse. https://collection.powerhouse.com.au/object/236932.</li>
+    <li>The four senses of <i>pute</i>, in Fig. 7.2 on the Compute page. Hanne Darboven, Roman Opa&#322;ka, fingers and the abacus, tally marks and ledgers, punch cards and keypunch operators, a pruned vine. Collected from Pinterest, retrieved November 29, 2026.</li>
+  </ol>
+</article>
+
+</main>
+
+<nav class="chbar" aria-label="Chapters"><button class="ptoggle" type="button" aria-expanded="false" aria-controls="tocdrop">P</button>
+  <!-- the contents unfold from the P. Open the first time the title stands, they fold away 3 s after the pointer leaves, a click on P opens or closes them -->
+  <div class="tocdrop" id="tocdrop">
+  <nav class="toc" aria-label="Contents">
+    <a href="#ch1"><span>01</span><em>The mouth</em></a>
+    <a href="#ch2"><span>02</span><em>The hand</em></a>
+    <a href="#ch3"><span>03</span><em>The machine</em></a>
+    <a href="#ch4"><span>04</span><em>Certainty and risk</em></a>
+    <a href="#ch5"><span>05</span><em>Studies</em></a>
+    <a href="#back"><span>+</span><em>Back matter</em></a>
+  </nav>
+  </div></nav>
+
+<!-- slides.js wants these slides to exist even though this page doesn't show them -->
+<div hidden>
+  <section class="slide s1"><svg class="say-p" viewBox="0 0 296 700"><path></path></svg></section>
+  <section class="slide s4"><div class="tri"></div></section>
+  <section class="slide s7"><div class="s7-n" id="s7-a"></div><div class="s7-n" id="s7-b"></div><div id="s7-c"></div><div class="s7-n" id="s7-d"></div><svg class="lines"></svg></section>
+</div>
+
+<script src="p-verbs.js"></script>
+<script src="slides.js?v=5"></script>
+<script src="site.js?v=18"></script>
+<script src="hero.js?v=22"></script>
+<script src="report.js?v=28"></script>
+<div id="page-end"></div>
+<script src="nav.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P, 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  /* Home page study, after the reference screen recording, in 3D. Only P, no count. Copy of p-field.html.
+     A soft lumpy body in space turns into a solid P, raymarched one ray per cell. Light is flat, as in the reference,
+     the face in one pattern, the sides in another, a one-cell rim in a bright color where body meets field.
+     The P is Arial Bold. Two rings go out while the lump is still forming, before the P snaps. Earlier gradient version in p-field-3d-v1.html.
+     The screen is a grid of cells. A slow field of horizontally stretched blobs runs under everything, and the P
+     is added on top of it. Each cell turns the sum into one symbol from a ladder, paper, rule, dot, glyph, bar,
+     tint, solid, dither. The P comes in warped, snaps clean, sends out a ring, holds, then the scene changes color.
+     Press C to switch between the reference's colors and the P-verbs palette. */
+  html, body { margin: 0; height: 100%; background: #f4f4f2; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+const PAPER = "#f4f4f2";
+
+// ---------- scenes. ladder = the symbols outside the P, light to dark. inside = the P's own fill ----------
+// the reference's own colors
+const REF = [
+  { name: "yellow", shade: { face: ["solid", "#1f7a1f"], side: ["dither", "#1f7a1f", "#79b479"], rim: "#ffff00" }, obj: ["#1f6f1f", "#5f9f5f", "#c4e3b0"], glyph: "#7d7a14", ladder: [["paper"], ["rule", "#dfe4ec"], ["dot", "#8a8a2a"], ["glyph", "#7d7a14"], ["bar", "#7d7a14"], ["tint", "#fffbc4", "#e3dc6a"], ["solid", "#ffff00"], ["solid", "#ffff00"], ["dither", "#5f9f5f", "#b6dba3"], ["solid", "#79b479"]],
+    warp: ["dither", "#3f8f3f", "#7fbf7f"], inside: ["solid", "#1f7a1f"] },
+  { name: "grey", glyph: "#333333", shade: { face: ["solid", "#22cc22"], side: ["dither", "#2a2a2a", "#9a9a9a"], rim: "#2a2a2a" }, obj: ["#0f7a0f", "#22cc22", "#a8f0a8"], ladder: [["paper"], ["rule", "#e3e6ea"], ["dot", "#222222"], ["base", "#222222"], ["dash", "#38d038"], ["tick", "#333333"], ["glyph", "#333333"], ["bar", "#3a3a3a"], ["bar", "#4a4a4a"], ["dither", "#2a2a2a", "#9a9a9a"]],
+    warp: ["dither", "#2a2a2a", "#bdbdbd"], inside: ["solid", "#22cc22"] },
+  { name: "orange", glyph: "#857f1a", shade: { face: ["dither", "#1a1a1a", "#6a6a6a"], side: ["tint", "#f3d6a2", "#857f1a"], rim: "#f7941d" }, obj: ["#000000", "#857f1a", "#f8c070"], ladder: [["paper"], ["rule", "#e3e6ea"], ["dot", "#857f1a"], ["glyph", "#857f1a"], ["bar", "#857f1a"], ["tint", "#f8d9a8", "#d58b2a"], ["solid", "#f7941d"], ["solid", "#f7941d"], ["dither", "#c26a10", "#f8c070"], ["bar", "#857f1a"]],
+    warp: ["tint", "#f3d6a2", "#857f1a"], inside: ["solid", "#000000"] },
+  { name: "tan", glyph: "#857f1a", shade: { face: ["tint", "#f2dfb5", "#c9a86a"], side: ["bar", "#b5771f"], rim: "#857f1a" },
+    ladder: [["paper"], ["rule", "#dfe2e6"], ["dot", "#857f1a"], ["glyph", "#857f1a"], ["bar", "#9a9a9a"], ["bar", "#857f1a"], ["bar", "#b5771f"], ["tint", "#f2dfb5", "#c9a86a"], ["solid", "#c08a3a"], ["dither", "#b5771f", "#f2dfb5"]],
+    warp: ["tint", "#f2dfb5", "#857f1a"], inside: ["solid", "#b5771f"] },
+];
+// the same ladders in the P-verbs palette, Figma 401:263–272
+const PAL = { black: "#000000", grey: "#a4a8ab", orange: "#f65720", green: "#59dc12", blue: "#1e1cbd", lavender: "#a2b0f3", pink: "#ffb1f4" };
+// the P-verbs palette only, nine colors, Figma 401:263–272 and 404:282
+const W = "#ffffff", K = "#000000", G = "#a4a8ab", O = "#f65720", GR = "#59dc12", B = "#1e1cbd", LV = "#a2b0f3", PK = "#ffb1f4", Y = "#fff001";
+// shade. face toward us, light the sides the light reaches, dark the sides away, spec the glint, rim the outline, shadow what the body casts
+// no black in any set. The outline, the dark side and the small type take another palette color each time
+const MINE = [
+  { name: "blue", paper: W, glyph: B, ladder: [["paper"], ["rule", LV], ["dot", B], ["glyph", B], ["bar", B], ["tint", LV, B], ["solid", LV], ["solid", LV], ["dither", B, LV], ["solid", PK]],
+    shade: { face: ["solid", B], light: ["solid", LV], dark: ["dither", B, PK], spec: ["solid", W], rim: Y, shadow: ["dither", B, W] } },
+  { name: "green", paper: W, glyph: B, ladder: [["paper"], ["rule", LV], ["dot", B], ["base", B], ["dash", GR], ["tick", O], ["glyph", B], ["bar", B], ["bar", O], ["dither", B, GR]],
+    shade: { face: ["solid", GR], light: ["solid", Y], dark: ["solid", B], spec: ["solid", W], rim: O, shadow: ["dither", B, W] } },
+  { name: "orange", paper: W, glyph: B, ladder: [["paper"], ["rule", PK], ["dot", GR], ["glyph", B], ["bar", GR], ["tint", PK, O], ["solid", O], ["solid", O], ["dither", B, O], ["bar", B]],
+    shade: { face: ["solid", O], light: ["solid", PK], dark: ["solid", B], spec: ["solid", Y], rim: GR, shadow: ["dither", O, W] } },
+  { name: "yellow", paper: W, glyph: O, ladder: [["paper"], ["rule", G], ["dot", O], ["glyph", O], ["bar", G], ["tint", Y, O], ["solid", Y], ["solid", Y], ["dither", O, Y], ["solid", GR]],
+    shade: { face: ["solid", Y], light: ["dither", Y, W], dark: ["dither", O, Y], spec: ["solid", W], rim: GR, shadow: ["dither", O, W] } },
+  { name: "pink", paper: W, glyph: B, ladder: [["paper"], ["rule", LV], ["dot", B], ["glyph", B], ["bar", B], ["tint", PK, B], ["solid", PK], ["solid", PK], ["dither", B, PK], ["solid", LV]],
+    shade: { face: ["solid", PK], light: ["tint", W, PK], dark: ["dither", B, PK], spec: ["solid", W], rim: O, shadow: ["dither", B, W] } },
+];
+let SETS = MINE;   // C switches to the reference colors
+addEventListener("keydown", e => { if (e.key === "c" || e.key === "C") SETS = SETS === MINE ? REF : MINE; });
+
+// ---------- one cell ----------
+function round(a, b, w, h, r) { cx.beginPath(); cx.moveTo(a + r, b); cx.arcTo(a + w, b, a + w, b + h, r); cx.arcTo(a + w, b + h, a, b + h, r); cx.arcTo(a, b + h, a, b, r); cx.arcTo(a, b, a + w, b, r); cx.closePath(); }
+function draw(kind, c1, c2, x, y, s) {
+  switch (kind) {
+    case "paper": return;
+    case "rule": cx.fillStyle = c1; cx.fillRect(x, y + s * .45, s, Math.max(1, s * .12)); return;
+    case "dot": { cx.fillStyle = c1; const d = Math.max(1.5, s * .16); cx.fillRect(x + s / 2 - d / 2, y + s / 2 - d / 2, d, d); return; }
+    case "base": cx.fillStyle = c1; cx.fillRect(x, y + s * .8, s, Math.max(1, s * .09)); return;
+    case "dash": cx.fillStyle = c1; cx.fillRect(x, y + s * .48, s, Math.max(1.5, s * .16)); return;
+    case "tick": cx.strokeStyle = c1; cx.lineWidth = Math.max(1.2, s * .13); cx.beginPath(); cx.moveTo(x + s * .18, y + s * .55); cx.lineTo(x + s * .4, y + s * .78); cx.lineTo(x + s * .85, y + s * .2); cx.stroke(); return;
+    case "glyph": cx.fillStyle = c1; cx.font = `700 ${s * .9}px Arial, "Helvetica Neue", Helvetica, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(GLYPH, x + s / 2, y + s * .55); return;
+    case "bar": cx.fillStyle = c1; cx.fillRect(x, y + s * .16, s + .5, s * .66); return;
+    case "tint": { cx.fillStyle = c1; cx.fillRect(x, y, s + .5, s + .5); cx.fillStyle = c2; const d = Math.max(1, s * .11); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) cx.fillRect(x + (i + .5) * s / 3 - d / 2, y + (j + .5) * s / 3 - d / 2, d, d); return; }
+    case "solid": cx.fillStyle = c1; cx.fillRect(x, y, s + .5, s + .5); return;
+    case "dither": { cx.fillStyle = c2; cx.fillRect(x, y, s + .5, s + .5); cx.fillStyle = c1; const q = s / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) cx.fillRect(x + i * q, y + j * q, q + .3, q + .3); return; }
+  }
+}
+
+// ---------- one strip. The units are not squares but strips of one height and many widths, like the highlighted words of
+// p-cloud. Their widths are the lengths of the 581 P-verbs read in order, so the page is set in the verbs without showing them.
+// A strip draws its pattern along its whole length, with a small gap after it so the strips read as separate pieces
+const GAP = 2;
+function seg(kind, c1, c2, x, y, w, h) {
+  if (kind === "paper") return;
+  w -= GAP; if (w <= 0) return;
+  switch (kind) {
+    case "rule": cx.fillStyle = c1; cx.fillRect(x, y + h * .45, w, Math.max(1, h * .12)); return;
+    case "dot": { cx.fillStyle = c1; const d = Math.max(1.5, h * .16); for (let u = x + h / 2; u < x + w; u += h) cx.fillRect(u - d / 2, y + h / 2 - d / 2, d, d); return; }
+    case "base": cx.fillStyle = c1; cx.fillRect(x, y + h * .8, w, Math.max(1, h * .09)); return;
+    case "dash": cx.fillStyle = c1; cx.fillRect(x, y + h * .48, w, Math.max(1.5, h * .16)); return;
+    case "tick": cx.strokeStyle = c1; cx.lineWidth = Math.max(1.2, h * .13); cx.beginPath();
+      for (let u = x; u + h * .85 <= x + w + .5; u += h) { cx.moveTo(u + h * .18, y + h * .55); cx.lineTo(u + h * .4, y + h * .78); cx.lineTo(u + h * .85, y + h * .2); }
+      cx.stroke(); return;
+    case "glyph": cx.fillStyle = c1; cx.font = `700 ${h * .9}px Arial, "Helvetica Neue", Helvetica, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle";
+      for (let u = x + h / 2; u < x + w; u += h) cx.fillText(GLYPH, u, y + h * .55); return;
+    case "bar": cx.fillStyle = c1; cx.fillRect(x, y + h * .16, w, h * .66); return;
+    case "thin": cx.fillStyle = c1; cx.fillRect(x, y + h * .34, w, h * .32); return;
+    case "tint": { cx.fillStyle = c1; cx.fillRect(x, y, w, h - 1); cx.fillStyle = c2; const d = Math.max(1, h * .11), q = h / 3;
+      for (let i = 0; (i + .5) * q < w; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) cx.fillRect(x + (i + .5) * q - d / 2, y + (j + .5) * q - d / 2, d, d); return; }
+    case "solid": cx.fillStyle = c1; cx.fillRect(x, y, w, h - 1); return;
+    case "dither": { cx.fillStyle = c2; cx.fillRect(x, y, w, h - 1); cx.fillStyle = c1; const q = h / 4;
+      for (let i = 0; i * q < w; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) cx.fillRect(x + i * q, y + j * q, Math.min(q, x + w - (x + i * q)), q - (j === 3 ? 1 : 0)); return; }
+  }
+}
+// the strip widths, in cells, from the verbs' own lengths
+let WIDTHS = [3, 5, 4, 7, 2, 6, 3, 8, 4];
+fetch("../p-research/p-library.json").then(r => r.json()).then(V => { WIDTHS = V.map(v => Math.max(2, Math.min(9, Math.round(v.w.length * .75)))); }).catch(() => {});
+
+// ---------- the grid, and the P as a 2D distance field in world units, y up ----------
+let S, cols, rows, PN = 220, PF, PX = 1.15;     // PF covers [-PX, PX] in x and y
+let LW = 0, LH = 0, LD = 0;   // the size the grid was laid out for
+function layout() {
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight; LW = W; LH = H; LD = dpr;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S = Math.max(12, Math.round(Math.min(W / 64, H / 52)));   // about the reference cell, coarse enough to read as cells
+  cols = Math.ceil(W / S); rows = Math.ceil(H / S);
+  if (PF) return;
+  const m = document.createElement("canvas"); m.width = m.height = PN;
+  // Arial Bold. The P is centred on its own ink, not its advance, so the bowl does not pull it off centre
+  const mx = m.getContext("2d"), size = PN * 1.08;
+  mx.font = `700 ${size}px Arial, "Helvetica Neue", Helvetica, sans-serif`; mx.textBaseline = "alphabetic"; mx.fillStyle = "#000";
+  const mt = mx.measureText("P"), iw = mt.actualBoundingBoxLeft + mt.actualBoundingBoxRight, ih = mt.actualBoundingBoxAscent;
+  mx.fillText("P", PN / 2 - iw / 2 + mt.actualBoundingBoxLeft, PN / 2 + ih / 2);
+  const px = mx.getImageData(0, 0, PN, PN).data, n = PN * PN, inside = new Uint8Array(n);
+  for (let k = 0; k < n; k++) inside[k] = px[k * 4 + 3] > 127 ? 1 : 0;
+  const pass = which => {
+    const D = new Float32Array(n).fill(1e9);
+    for (let k = 0; k < n; k++) if (inside[k] !== which) D[k] = 0;
+    for (let y = 0; y < PN; y++) for (let x = 0; x < PN; x++) { const k = y * PN + x; let d = D[k];
+      if (x > 0) d = Math.min(d, D[k - 1] + 1); if (y > 0) d = Math.min(d, D[k - PN] + 1, x > 0 ? D[k - PN - 1] + 1.41 : 1e9, x < PN - 1 ? D[k - PN + 1] + 1.41 : 1e9); D[k] = d; }
+    for (let y = PN - 1; y >= 0; y--) for (let x = PN - 1; x >= 0; x--) { const k = y * PN + x; let d = D[k];
+      if (x < PN - 1) d = Math.min(d, D[k + 1] + 1); if (y < PN - 1) d = Math.min(d, D[k + PN] + 1, x < PN - 1 ? D[k + PN + 1] + 1.41 : 1e9, x > 0 ? D[k + PN - 1] + 1.41 : 1e9); D[k] = d; }
+    return D;
+  };
+  const a = pass(1), b = pass(0), u = 2 * PX / PN; PF = new Float32Array(n);
+  for (let k = 0; k < n; k++) PF[k] = (inside[k] ? -a[k] : b[k]) * u;
+}
+// the ripple is not a circle. It is the P's own outline, grown outward. PD holds each cell's distance in cells from the
+// P as the camera sees it front on, negative inside, so the ring leaves from the P's spine and keeps its shape
+let PD;
+function ringField() {
+  // which cells the front-on P covers, then a chamfer distance over the whole screen grid, so the ring keeps the P's outline
+  const F = .56 / (rows / 2), zoom = F * 2.75, n = cols * rows, inside = new Uint8Array(n);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) inside[y * cols + x] = p2((x + .5 - cols / 2) * zoom, -(y + .5 - rows / 2) * zoom) < 0 ? 1 : 0;
+  const pass = which => {
+    const D = new Float32Array(n).fill(1e9);
+    for (let k = 0; k < n; k++) if (inside[k] !== which) D[k] = 0;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const k = y * cols + x; let d = D[k];
+      if (x > 0) d = Math.min(d, D[k - 1] + 1); if (y > 0) d = Math.min(d, D[k - cols] + 1, x > 0 ? D[k - cols - 1] + 1.41 : 1e9, x < cols - 1 ? D[k - cols + 1] + 1.41 : 1e9); D[k] = d; }
+    for (let y = rows - 1; y >= 0; y--) for (let x = cols - 1; x >= 0; x--) { const k = y * cols + x; let d = D[k];
+      if (x < cols - 1) d = Math.min(d, D[k + 1] + 1); if (y < rows - 1) d = Math.min(d, D[k + cols] + 1, x < cols - 1 ? D[k + cols + 1] + 1.41 : 1e9, x > 0 ? D[k + cols - 1] + 1.41 : 1e9); D[k] = d; }
+    return D;
+  };
+  const toOut = pass(1), toIn = pass(0); PD = new Float32Array(n);
+  for (let k = 0; k < n; k++) PD[k] = inside[k] ? -toOut[k] : toIn[k];
+}
+
+// 2D distance to the P, bilinear, outside the grid falls back to the distance to its box
+function p2(x, y) {
+  const gx = (x + PX) / (2 * PX) * PN - .5, gy = (PX - y) / (2 * PX) * PN - .5;
+  if (gx < 0 || gy < 0 || gx > PN - 2 || gy > PN - 2) { const dx = Math.max(Math.abs(x) - PX, 0), dy = Math.max(Math.abs(y) - PX, 0); return Math.hypot(dx, dy) + .3; }
+  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, k = j * PN + i;
+  return (PF[k] * (1 - u) + PF[k + 1] * u) * (1 - v) + (PF[k + PN] * (1 - u) + PF[k + PN + 1] * u) * v;
+}
+
+// ---------- the body. A lumpy ball, the extruded P, and a blend between them ----------
+const DEPTH = .2;
+function sdP(x, y, z) { const d = p2(x, y), w = Math.abs(z) - DEPTH, ox = Math.max(d, 0), oz = Math.max(w, 0); return Math.min(Math.max(d, w), 0) + Math.hypot(ox, oz) - .02; }
+function sdBlob(x, y, z, t) {
+  const r = Math.hypot(x, y * .9, z);
+  return r - .78 - .2 * Math.sin(3.1 * x + t * .0021) * Math.sin(2.6 * y - t * .0017) * Math.sin(3.4 * z + t * .0013) - .08 * Math.sin(7 * y + t * .004);
+}
+let MORPH = 1, TIME = 0;
+function sd(x, y, z) {
+  if (MORPH >= 1) return sdP(x, y, z);
+  if (MORPH <= 0) return sdBlob(x, y, z, TIME);
+  return sdP(x, y, z) * MORPH + sdBlob(x, y, z, TIME) * (1 - MORPH);
+}
+
+// ---------- the field under everything. Value noise, stretched sideways, drifting ----------
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+  const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+  return (a * (1 - su) + b * su) * (1 - sv) + (c * (1 - su) + d * su) * sv;
+}
+const field = (x, y, t, seed) => .65 * vnoise(x / 14 + t * .00012 + seed, y / 3.2 + seed) + .35 * vnoise(x / 5 - t * .0002 + seed * 3, y / 1.6);
+
+// ---------- timing of one scene. Lump, then it finds the P, snaps, rings, holds ----------
+// one loop. organic shape, it finds the P, holds, melts back to an organic shape, and the next loop starts from there
+// one loop. organic, the background counts 3 2 1, the ring goes out and changes the colors, only then the P comes,
+// holds, melts back to organic, and the next loop starts from there. ms
+// one loop. organic, the background counts 3 2 1, then the ring goes out and the P follows it 0.15 s later, snapping in as the
+// new colors spread. It holds, melts back to organic, and the next loop starts from there. ms
+const SCENE = 6600, COUNT_IN = 700, COUNT_END = 2200, RING_AT = 2200, FORM_IN = 2350, FORM = 2950, MELT = 4800, MELT_END = 6300, RSPEED = .034;
+const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const LIGHT = (() => { const l = [-.62, .66, -.42], n = Math.hypot(...l); return l.map(v => v / n); })();
+// the page that holds this one can ask for the P. window.lockP = true eases the body into a front-on P whatever the loop
+// is doing, and window.pState reports how far it got, so the page can hand over to its own P only once this one is a P
+window.lockP = false; window.pState = { morph: 0, lock: 0 };
+// the page can also bloom the background, bgBloom 0 to 1 fills it with strips in every color of the palette,
+// and clear it, bgClear 0 to 1 takes it back to white paper. Both stay 0 when this runs on its own
+window.bgBloom = 0; window.bgClear = 0; window.pBlack = 0; window.hideBody = false;   // hideBody leaves the body and its shadow out, the page draws its own P there   // pBlack 0 to 1 turns the body black, a few strips at a time
+const BLACK_D = ["solid", "#000000"];
+const BLOOM = ["#f65720", "#59dc12", "#1e1cbd", "#a2b0f3", "#ffb1f4", "#fff001", "#a4a8ab", "#000000"].map(c => ({ solid: ["solid", c], bar: ["bar", c], thin: ["thin", c] }));
+let LOCKV = 0, LAST = 0;
+let HIT, TONE, NEAR, DESC, GLYPH = "P";
+const PAPER_D = ["paper"];
+const SHADOW_REF = ["dither", "#2a2a2a", "#f4f4f2"];   // the symbol the glyph cells print, it counts 3 2 1 while the P forms
+const t0 = performance.now();
+// each visit starts on another color set, never the one the last visit started on. The page around it reads window.pSet
+let SI0 = 0;
+try { const v = localStorage.getItem("pSetStart"), last = v === null ? -1 : +v; SI0 = Math.floor(Math.random() * (MINE.length - 1)); if (!(last >= 0)) SI0 = Math.floor(Math.random() * MINE.length); else if (SI0 >= last) SI0++; localStorage.setItem("pSetStart", SI0); }
+catch (e) { SI0 = Math.floor(Math.random() * MINE.length); }
+window.pSet = MINE[SI0];
+function frame(now) {
+  // the page can be shown at a size it was not laid out for, as when it comes back from another page or its frame
+  // changes size without a resize event. Then the canvas would be stretched and the cells blow up, so lay out again
+  if (innerWidth !== LW || innerHeight !== LH || (devicePixelRatio || 1) !== LD) { layout(); ringField(); }
+  const T = now - t0, si = Math.floor(T / SCENE) + SI0, t = T % SCENE, now_ = SETS[si % SETS.length], was = SETS[(si + SETS.length - 1) % SETS.length]; window.pSet = now_;
+  MORPH = t < FORM_IN ? 0 : t < FORM ? ease((t - FORM_IN) / (FORM - FORM_IN)) : t < MELT ? 1 : t < MELT_END ? 1 - ease((t - MELT) / (MELT_END - MELT)) : 0;
+  const dtl = LAST ? Math.min(100, now - LAST) : 16; LAST = now;
+  LOCKV = Math.max(0, Math.min(1, LOCKV + (window.lockP ? 1 : -1) * dtl / 380));   // about 0.4 s to lock or let go
+  MORPH = Math.max(MORPH, ease(LOCKV)); window.pState = { morph: MORPH, lock: LOCKV };
+  TIME = T;
+  GLYPH = !window.lockP && t >= COUNT_IN && t < COUNT_END ? "321"[Math.min(2, Math.floor((t - COUNT_IN) / (COUNT_END - COUNT_IN) * 3))] : "P";
+  const ringAge = t - RING_AT;
+  // the camera turns about the vertical, fast while it is a lump, then it settles into a slow sway
+  // the turn follows the shape, wide while organic, almost still as a P. MORPH is continuous so the camera never jumps
+  const yaw = ((1 - MORPH) * 1.1 * Math.sin(T * .0009) + MORPH * .18 * Math.sin(T * .0007)) * (1 - LOCKV);   // locked, it faces us square
+  // no tilt once it is a P. Turning about the vertical alone keeps the stem a clean vertical line
+  const pitch = (1 - MORPH) * .12 * Math.sin(T * .0005);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const rot = (x, y, z) => { const y1 = y * cp - z * sp, z1 = y * sp + z * cp; return [x * cy + z1 * sy, y1, -x * sy + z1 * cy]; };
+  const [ox, oy, oz] = rot(0, 0, -2.75), F = .56 / (rows / 2);
+  const R = ringAge > 0 ? ringAge * RSPEED - 6 : -99;   // starts inside the P, at its spine
+  cx.fillStyle = (was.paper || PAPER); cx.fillRect(0, 0, cols * S, rows * S);
+  const n = cols * rows; if (!HIT || HIT.length !== n) { HIT = new Uint8Array(n); TONE = new Uint8Array(n); NEAR = new Float32Array(n); }
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const k = y * cols + x;
+    let [dx, dy, dz] = rot((x + .5 - cols / 2) * F, -(y + .5 - rows / 2) * F, 1);
+    const dl = Math.hypot(dx, dy, dz); dx /= dl; dy /= dl; dz /= dl;
+    let tr = 1.6, hit = 0, minD = 9;
+    for (let i = 0; i < 44 && tr < 5.2; i++) {
+      const d = sd(ox + dx * tr, oy + dy * tr, oz + dz * tr);
+      if (d < minD) minD = d;
+      if (d < .006) { hit = 1; break; }
+      tr += d * .85;
+    }
+    HIT[k] = hit; NEAR[k] = minD;
+    if (hit) {
+      const hx = ox + dx * tr, hy = oy + dy * tr, hz = oz + dz * tr, e = .012;
+      let nx = sd(hx + e, hy, hz) - sd(hx - e, hy, hz), ny = sd(hx, hy + e, hz) - sd(hx, hy - e, hz), nz = sd(hx, hy, hz + e) - sd(hx, hy, hz - e);
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      // flat tones, as in the reference, but four of them. 0 face, 1 light side, 2 dark side, 3 glint
+      const lit = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2];
+      let hx2 = LIGHT[0] - dx, hy2 = LIGHT[1] - dy, hz2 = LIGHT[2] - dz; const hl = Math.hypot(hx2, hy2, hz2); hx2 /= hl; hy2 /= hl; hz2 /= hl;
+      const spec = Math.pow(Math.max(0, nx * hx2 + ny * hy2 + nz * hz2), 36);
+      let tone;
+      if (MORPH > .85) tone = Math.abs(nz) > .72 ? 0 : lit > .12 ? 1 : 2;   // a P, the face toward us, the sides by the light
+      else tone = lit > .55 ? 1 : lit > .02 ? 0 : 2;                         // a lump, lit, middle, shade
+      if (spec > .55) tone = 3;
+      TONE[k] = tone;
+    }
+  }
+  const SH = Math.max(2, Math.round(rows * .04)), SX = Math.round(SH * 1.3);   // the cast shadow falls down and right of the light
+  if (!DESC || DESC.length !== n) DESC = new Array(n);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const k = y * cols + x, r0 = PD[k];
+    // inside the ring, this scene's colors. outside, still the last scene's
+    const sc = r0 < R ? now_ : was, sh = sc.shade, L = sc.ladder, top = L.length - 1;
+    // hideBody, the page has its own solid P over this one, so the cell body, its rim and its shadow are not drawn.
+    // Their cells are filled by the background like any other, no white gap is left around the letter
+    const bodyOff = window.hideBody;
+    if (HIT[k] && !bodyOff) {
+      // turning black, chunk by chunk, while the background blooms and clears around it
+      if (window.pBlack > 0 && hash(Math.floor(x / 3), y * 7.1) < window.pBlack) { DESC[k] = BLACK_D; continue; }
+      const edge = x === 0 || y === 0 || x === cols - 1 || y === rows - 1 || !HIT[k - 1] || !HIT[k + 1] || !HIT[k - cols] || !HIT[k + cols];
+      if (edge) { DESC[k] = sh._rim || (sh._rim = ["solid", sh.rim]); continue; }
+      const tn = TONE[k]; DESC[k] = tn === 0 ? sh.face : tn === 1 ? (sh.light || sh.side) : tn === 2 ? (sh.dark || sh.side) : (sh.spec || sh.face); continue;
+    }
+    // cast shadow, the body's own silhouette moved down and right
+    const sx = x - SX, sy = y - SH;
+    if (!bodyOff && sx >= 0 && sy >= 0 && HIT[sy * cols + sx]) {
+      // the shadow goes with the background, clearing to paper in the same chunks
+      DESC[k] = window.bgClear > 0 && hash(Math.floor(x / 3) + 41, y * 3.3) < window.bgClear ? PAPER_D : (sh.shadow || SHADOW_REF); continue; }
+    // a light field, the page is mostly paper, only the tops of the blobs and the air around the body show
+    let v = Math.max(0, field(x, y, T, 3.1) - .43) * 1.5;
+    v += .42 * Math.exp(-NEAR[k] * 8);
+    const bloom = window.bgBloom, clear = window.bgClear;
+    if (bloom > 0 || clear > 0) {
+      // blooming, more of the field shows and it takes the whole palette, in patches that follow the same slow field
+      const f = field(x, y, T, 9.7);
+      v = Math.min(1, v + bloom * (f * .9 + .1));
+      v -= clear * 1.3;
+      if (v <= .04) { DESC[k] = PAPER_D; continue; }
+      if (vnoise(x / 7 + 2.3, y / 1.7 + 5.1) < bloom * 1.15) {
+        const b = BLOOM[Math.floor(vnoise(x / 11 + 8.8, y / 2.6 + 1.9) * 8 * 1.6) % 8];
+        DESC[k] = v > .55 ? b.solid : v > .3 ? b.bar : b.thin; continue;
+      }
+    }
+    // the ring itself, two bands
+    if (R > 0) { const life = Math.max(0, 1 - R / (cols * .45)); if (Math.abs(r0 - R) < 1.3 || Math.abs(r0 - (R - 5)) < .8) v = Math.max(v, .7 * life + .3); }
+    const lv = L[Math.max(0, Math.min(top, Math.floor(v * top * .98)))];
+    DESC[k] = lv[0] === "dot" || lv[0] === "tick" ? (lv._thin || (lv._thin = ["thin", lv[1]])) : lv;
+  }
+  // join cells into strips. A strip runs while the cells look the same and until it reaches the next verb's length
+  for (let y = 0; y < rows; y++) {
+    let wi = Math.floor(hash(y, 7) * WIDTHS.length), x = 0;
+    while (x < cols) {
+      const d = DESC[y * cols + x], want = WIDTHS[wi++ % WIDTHS.length];
+      let len = 1; while (x + len < cols && len < want && DESC[y * cols + x + len] === d) len++;
+      seg(d[0], d[1], d[2], x * S, y * S, len * S, S);
+      x += len;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+layout(); ringField(); requestAnimationFrame(frame);
+addEventListener("resize", () => { layout(); ringField(); });
+</script>
+</body>
+</html>

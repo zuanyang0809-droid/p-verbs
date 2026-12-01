@@ -1,0 +1,157 @@
+<title>press, live</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* v3. A collage cut from a photograph of an Albion hand press, 1850. The platen and the bar are cut out and move.
+     Each pull, a "press" stands on the bed, the platen comes down and squashes it flat like a cartoon,
+     and the flattened word peels off and drifts down the page in waves. v1 and v2 are kept beside this file. */
+  :root {
+    --paper: #ffffff; --ink: #000000; --ink-2: #555555;
+    --green: #59dc12; --grey: #a4a8ab;
+    --face: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    --fs-l: 34px; --fs-m: 16px; --fs-s: 13px;
+    color-scheme: light;
+  }
+  html, body { height: 100%; background: transparent; }
+  body { margin: 0; background: transparent; color: var(--ink); font-family: var(--face); font-size: var(--fs-m); line-height: 1.65; overflow-x: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 0; display: block; }
+  .text { position: relative; z-index: 1; max-width: 520px; min-height: 100vh; box-sizing: border-box;
+    padding: 72px 0 48px max(16px, env(safe-area-inset-left, 0px)); margin-left: max(16px, 4vw); }
+  .head { display: flex; align-items: center; gap: 22px; }
+  .no { padding: 6px 8px 5px; background: var(--green); font: 700 var(--fs-s)/1 var(--face); }
+  h1 { margin: 0; font: 700 var(--fs-l)/1.05 var(--face); letter-spacing: -.035em; }
+  .verse { margin: 32px 0 0 56px; max-width: 32ch; line-height: 1.9; }
+  .verse mark { padding: 0 3px; background: var(--grey); color: #000; font-weight: 700; }
+  .note { margin: 40px 0 0 56px; max-width: 40ch; color: var(--ink-2); font-size: var(--fs-s); }
+  .note b { color: #000; }
+  .count { position: fixed; z-index: 1; left: max(16px, 4vw); bottom: 16px; margin: 0; font: 700 var(--fs-s)/1 var(--face); font-variant-numeric: tabular-nums; }
+  .count span { padding: 4px 6px 3px; background: #000; color: #fff; }
+  @media (max-width: 760px) { .verse, .note { margin-left: 0; } .text { margin-left: 0; padding-right: 40vw; } }
+</style>
+
+<canvas id="c" aria-label="A collage of an Albion hand press squashing the word press flat, the flattened words drifting down the page in waves"></canvas>
+
+<script>
+(() => {
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+const FACE = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const r = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeIn = u => u * u * u, easeOut = u => 1 - Math.pow(1 - u, 3);
+const back = u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+
+// the cut photograph, in its own pixels (980 x 1242). Pieces sit at these offsets
+const IMG = { base: [0, 0], platen: [404, 557], bar: [536, 482], pillar: [788, 358] }, PW = 980, PH = 1305;
+const img = {};
+const PIVOT = [565, 500];            // where the bar turns
+const BED = { x: 612, y: 636 };      // under the front edge of the platen, where a word stands
+const SKEW = -.18;                    // the slope of the bed and of the platen front in the photo, so the word stands in its perspective
+const RISE = 150;                     // how far the platen lifts to let a word in
+const WORD_EM = 80;                   // the standing word, in photo pixels
+
+let W, H, dpr, s, ox, oy, word;   // s, ox, oy place the photo on the screen
+
+function layout() {
+  dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  s = Math.min(H * .96 / PH, W * .62 / PW);
+  ox = W - PW * s - W * .03; oy = H - PH * s;          // right of centre, so the words have the left to fall into
+  // the word, drawn once. Black Arial Bold, the way the rest of the site sets it
+  const fs = WORD_EM * s, c = document.createElement("canvas"), x = c.getContext("2d");
+  x.font = `700 ${fs}px ${FACE}`;
+  const w = Math.ceil(x.measureText("press").width + 8), h = Math.ceil(fs * .82);
+  c.width = w * dpr; c.height = h * dpr; x.scale(dpr, dpr);
+  x.font = `700 ${fs}px ${FACE}`; x.fillStyle = "#000"; x.textBaseline = "alphabetic"; x.fillText("press", 4, h - fs * .2);
+  word = { c, w, h };
+}
+const P = (px, py) => [ox + px * s, oy + py * s];   // photo pixel to screen
+
+// a word as a ribbon, cut into thin upright slices, each lifted by a wave. Amp 0 is the plain word
+function ribbon(x, y, sx, sy, rot, amp, k, phase, anchorBottom, skew = 0) {
+  const n = 36, sw = word.w / n;
+  cx.save(); cx.translate(x, y); cx.rotate(rot); cx.transform(1, skew, 0, 1, 0, 0);
+  const w = word.w * sx, h = word.h * sy, top = anchorBottom ? -h : -h / 2;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1), dy = amp * Math.sin(k * u * Math.PI * 2 + phase) * (anchorBottom ? 0 : 1);
+    cx.drawImage(word.c, i * sw * dpr, 0, sw * dpr, word.h * dpr, -w / 2 + i * sw * sx, top + dy, sw * sx + .6, h);
+  }
+  cx.restore();
+}
+
+// the flattened words in the air. They peel off to the left, then drift down, waving
+let flying = [];
+function letGo(x, y, sx, sy) {
+  flying.push({ x, y, sx, sy, vx: -r(2.2, 3.6), vy: -r(1.6, 2.6), ph: r(0, 6), sp: r(.09, .14),
+    sway: r(0, 6), swaySp: r(.025, .04), skew: SKEW, amp: 0, ampTo: r(11, 18) * s / .7, k: r(.8, 1.4), rot: 0, life: 0 });
+}
+function stepFlying(dt) {
+  for (const f of flying) {
+    f.life += dt; f.skew *= Math.pow(.97, dt); f.ph += f.sp * dt; f.sway += f.swaySp * dt;
+    f.amp += (f.ampTo - f.amp) * .03 * dt;                  // the waves grow as it frees itself
+    f.vx *= Math.pow(.985, dt); f.vy = Math.min(f.vy + .045 * dt, 1.4);
+    f.x += (f.vx + Math.sin(f.sway) * 1.3 - .45) * dt;
+    f.y += (f.vy + Math.cos(f.sway * 2) * .35) * dt;
+    f.rot = Math.sin(f.sway) * .22 - .08;
+  }
+  flying = flying.filter(f => f.y < H + 120 && f.x > -word.w * 2);
+}
+function drawFlying() {
+  for (const f of flying) {
+    const turn = .65 + .35 * Math.cos(f.sway * 1.7);   // a flat thing tips toward and away from the eye
+    ribbon(f.x, f.y, f.sx, f.sy * turn, f.rot, f.amp, f.k, f.ph, false, f.skew);
+  }
+}
+
+const CYCLE = 3200;
+let t0 = performance.now(), lastNow = t0, lastCycle = -1, flat = 1, released = false, count = 0;
+
+function frame(now) {
+  const dt = Math.min(3, (now - lastNow) / 16.7); lastNow = now;
+  const T = now - t0, cyc = Math.floor(T / CYCLE), u = (T % CYCLE) / CYCLE;
+  if (cyc !== lastCycle) { lastCycle = cyc; flat = 1; released = false; }
+  // the platen. Up, slammed down, held, back up
+  const slam = easeIn(clamp((u - .3) / .09)), lift = easeOut(clamp((u - .54) / .14));
+  const dy = -RISE * (1 - slam) - RISE * lift * (slam >= 1 ? 1 : 0) + (slam >= 1 && lift <= 0 ? 0 : 0);
+  const platenY = slam < 1 ? -RISE * (1 - slam) : -RISE * lift;
+  const hold = u > .39 && u < .54 ? u - .39 : 0, shake = hold ? Math.sin(hold * 140) * 2.2 * (1 - (u - .39) / .15) : 0;
+  // the bar. Pulled round as the platen comes down, let back as it lifts
+  const pull = easeOut(clamp((u - .24) / .15)) - easeOut(clamp((u - .54) / .14));
+  // the word. Drops in, stands, is squashed by the platen, stays flat
+  const gap = -platenY * s, standH = word.h;
+  if (!released) flat = Math.min(flat, clamp(gap / standH, .26, 1));
+  const sy = flat, sx = 1 + (1 - sy) * .55;
+  const drop = u < .2 ? back(clamp(u / .2)) : 1;
+  const [bx, by] = P(BED.x, BED.y);
+
+  if (u > .7 && !released) { released = true; letGo(bx, by - word.h * sy / 2, sx, sy); }
+  stepFlying(dt);
+
+  cx.clearRect(0, 0, W, H);
+  cx.save(); cx.translate(shake, 0);
+  cx.drawImage(img.base, ox, oy, PW * s, PH * s);
+  if (!released) ribbon(bx, by - (1 - drop) * 160 * s, sx, sy, 0, 0, 1, 0, true, SKEW);
+  cx.drawImage(img.platen, ox + IMG.platen[0] * s, oy + (IMG.platen[1] + platenY) * s, img.platen.width * s, img.platen.height * s);
+  // the bar, turned about its pivot. Its handle swings toward the reader, so it also shortens
+  const [px, py] = P(PIVOT[0], PIVOT[1]);
+  cx.save(); cx.translate(px, py); cx.rotate(pull * .32); cx.scale(1 - pull * .18, 1);
+  cx.drawImage(img.bar, (IMG.bar[0] - PIVOT[0]) * s, (IMG.bar[1] - PIVOT[1]) * s, img.bar.width * s, img.bar.height * s);
+  cx.restore();
+  cx.drawImage(img.pillar, ox + IMG.pillar[0] * s, oy + IMG.pillar[1] * s, img.pillar.width * s, img.pillar.height * s);
+  cx.restore();
+  drawFlying();
+  if (!reduce) requestAnimationFrame(frame);
+}
+
+Promise.all(Object.keys(IMG).map(k => new Promise(ok => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.src = `cut/${k}.png`; })))
+  .then(() => {
+    layout();
+    addEventListener("resize", layout);
+    // a few already drifting, so the waves read at once
+    for (let i = 0; i < 4; i++) {
+      const [bx, by] = P(BED.x, BED.y); letGo(bx, by, 1.41, .26);
+      const f = flying[i]; f.x -= (i + 1) * W * .16; f.y += (i - 1) * H * .16; f.vx = -.4; f.vy = 1.2; f.amp = f.ampTo;
+    }
+    requestAnimationFrame(frame);
+  });
+})();
+</script>

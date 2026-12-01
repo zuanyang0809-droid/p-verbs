@@ -1,0 +1,72 @@
+/* Inverted monochrome. AS Therma for display, Helvetica Neue for small text, thin white lines. */
+@font-face { font-family: "AS Therma"; font-weight: 300; src: local("ASTherma-LightCondensed"), local("AS Therma Light Condensed"); }
+@font-face { font-family: "AS Therma"; font-weight: 500; src: local("ASTherma-MediumCondensed"), local("AS Therma Medium Condensed"); }
+@font-face { font-family: "AS Therma"; font-weight: 700; src: local("ASTherma-BoldCondensed"), local("AS Therma Bold Condensed"); }
+@font-face { font-family: "AS Therma"; font-weight: 900; src: local("ASTherma-BlackCondensed"), local("AS Therma Black Condensed"); }
+:root {
+  --bg: #0b0b0b;
+  --ink: #f2f2f0;
+  --ink-2: #8c8c88;
+  --ink-3: #4a4a47;
+  --line: 1.5px;
+  --line-draw: 1.2s;
+  --head-draw: .18s;
+  --font: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif;
+  --display: "AS Therma", var(--font);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* the 1920x1080 stage, scaled by deck.js */
+.stage {
+  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+  transform-origin: center; overflow: hidden; background: var(--bg);
+}
+
+.slide {
+  position: absolute; inset: 0;
+  opacity: 0; visibility: hidden; transition: opacity .5s var(--ease), visibility 0s .5s;
+}
+.slide.active { opacity: 1; visibility: visible; transition: opacity .5s var(--ease), visibility 0s; }
+
+/* everything inside a slide is placed absolutely, position carries the meaning */
+.slide > * { position: absolute; margin: 0; }
+.label { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.title { left: 96px; top: 100px; font-family: var(--display); font-size: 60px; font-weight: 500; line-height: 1.1; }
+.t { font-size: 24px; line-height: 1.35; }
+.s { font-size: 17px; line-height: 1.45; color: var(--ink-2); }
+.dim { color: var(--ink-2); }
+
+/* steps revealed with → */
+[data-step] { opacity: 0; transition: opacity .6s var(--ease); }
+[data-step].on { opacity: 1; }
+
+/* line vocabulary, drawn in one full-slide svg per slide */
+svg.lines { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+.lines path { fill: none; stroke: var(--ink); stroke-width: var(--line); stroke-linecap: round; }
+.lines path.dim { stroke: var(--ink-3); }
+/* lines draw themselves in */
+.lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.slide.active .lines path.draw:not([data-step]), .lines path.draw[data-step].on { animation: draw var(--line-draw) var(--ease) forwards; }
+/* an arrow's head grows out of the tip, only after the line has reached it */
+.lines path.barb { stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.slide.active .lines path.barb:not([data-step]), .lines path.barb[data-step].on { animation: draw var(--head-draw) cubic-bezier(.2, .7, .3, 1) var(--line-draw) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* chrome */
+
+.hit-next, .hit-back { position: fixed; top: 0; bottom: 0; width: 56px; z-index: 60; cursor: pointer; }
+.hit-next { right: 0; } .hit-back { left: 0; }
+
+.notes {
+  position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow: auto; z-index: 70;
+  background: rgba(30,30,32,.96); color: #f2f2f2; padding: 18px 28px 22px; border-top: 1px solid #333;
+  font-size: 18px; line-height: 1.6; transform: translateY(100%); transition: transform .35s var(--ease);
+}
+body.show-notes .notes { transform: none; }
+.notes-next { font-size: 13px; color: #9a9a9a; margin-bottom: 6px; letter-spacing: .04em; }
+.notes p { margin: 0 0 6px; }
+.notes .dim { color: #888; }

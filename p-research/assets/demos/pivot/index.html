@@ -1,0 +1,145 @@
+<title>Pivot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* One screen of the P-verbs palette yellow. A single block in the middle turns on its own axis, and each time it
+   is edge on the word changes. The words are the 79 P-verbs of five letters in WordNet 3.0.
+   On the site the ground is white paper. */
+:root {
+  --yellow: #fff001; --grey: #a4a8ab; --cream: #ece3a0; --glow: #f6ea60; --white: #ffffff; --black: #000000;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--white); overflow: hidden; cursor: pointer;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
+.stage { position: fixed; inset: 0; display: grid; place-items: center; perspective: 1800px; }
+.fit { width: 1052px; height: 428px; flex: none; }
+.block { position: relative; width: 1052px; height: 428px; transform-style: preserve-3d; }
+.block canvas { position: absolute; left: 0; top: 0; width: 1052px; height: 428px; }
+.face { backface-visibility: hidden; }
+</style>
+<div class="stage"><div class="fit" id="fit"><div class="block" id="block"></div></div></div>
+<script>
+const WORDS = ["paint","palsy","panel","panic","paper","parch","parry","parse","party","paste","patch","pause","peach","pearl","pedal","peeve","perch","peril","phase","phone","piece","pilot","pinch","pique","pitch","pivot","place","plain","plait","plane","plank","plant","plash","plate","plead","pleat","plonk","pluck","plumb","plume","plump","plunk","poach","point","poise","polka","pooch","posit","pouch","pound","power","prang","prank","prate","prawn","preen","press","price","prick","pride","prime","primp","prink","print","prise","prize","probe","pronk","proof","prove","prowl","prune","psalm","pulse","punch","puree","purge","purse","putty"];
+const W = 1052, H = 428, CELL = 12, GROW = 1, DEPTH = 56, SLICES = 28;
+// colour sets from the P-verbs palette, one per turn. grey is the block's body and its depth, cream the long soft fades
+// across the face, glow the thin bright lines. Each time the block turns, the next set comes round
+const SETS = [
+  { grey: '#fff001', cream: '#ffb1f4', glow: '#ffffff' },   // yellow, pink fades
+  { grey: '#1e1cbd', cream: '#a2b0f3', glow: '#fff001' },   // blue, lavender fades, yellow lines
+  { grey: '#59dc12', cream: '#fff001', glow: '#ffffff' },   // green, yellow fades
+  { grey: '#f65720', cream: '#ffb1f4', glow: '#fff001' },   // orange, pink fades, yellow lines
+  { grey: '#ffb1f4', cream: '#a2b0f3', glow: '#ffffff' },   // pink, lavender fades
+  { grey: '#a4a8ab', cream: '#fff001', glow: '#ffffff' },   // grey, yellow fades
+];
+let C = SETS[0];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
+
+// the word as a grid of cells, Arial Bold, tight tracking, grown one cell so the letters fuse into one band
+function cells(word) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let size = 400; g.font = `bold ${size}px Arial, Helvetica, sans-serif`; g.letterSpacing = `${-.04 * size}px`;
+  const m = g.measureText(word);
+  size = Math.min(size * (W - 150) / m.width, size * (H - 110) / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+  g.font = `bold ${size}px Arial, Helvetica, sans-serif`; g.letterSpacing = `${-.04 * size}px`;
+  const m2 = g.measureText(word);
+  g.fillText(word, (W - m2.width) / 2, (H - (m2.actualBoundingBoxAscent + m2.actualBoundingBoxDescent)) / 2 + m2.actualBoundingBoxAscent);
+  const px = g.getImageData(0, 0, W, H).data;
+  const NI = Math.ceil(W / CELL), NJ = Math.ceil(H / CELL), raw = new Uint8Array(NI * NJ), on = new Uint8Array(NI * NJ);
+  for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) {
+    const X = Math.min(W - 1, Math.round((i + .5) * CELL)), Y = Math.min(H - 1, Math.round((j + .5) * CELL));
+    raw[j * NI + i] = px[(Y * W + X) * 4 + 3] > 127;
+  }
+  for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++)
+    for (let dj = -GROW; dj <= GROW; dj++) for (let di = -GROW; di <= GROW; di++) {
+      const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < NI && b < NJ && raw[b * NI + a]) on[j * NI + i] = 1;
+    }
+  return { NI, NJ, at: (i, j) => i >= 0 && j >= 0 && i < NI && j < NJ && on[j * NI + i] };
+}
+// the face. grey with long soft fades to cream, a few soft bright lines, a cream rim inside, an olive line outside
+function face(cv, word) {
+  const G = cells(word), g = cv.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const r = rng(hash(word)), grad = g.createLinearGradient(0, 0, W, 0);
+  const stop = (x, c) => grad.addColorStop(Math.min(1, Math.max(0, x / W)), c);
+  let x = 0;
+  while (x < W) {
+    const len = 70 + r() * 150, kind = r();
+    if (kind < .4) { stop(x + 32, C.cream); stop(x + len, C.grey); }
+    else if (kind < .8) { stop(x + 32, C.grey); stop(x + len - 32, C.cream); }
+    else { stop(x + 32, C.grey); stop(x + len, C.grey); }
+    x += len;
+    if (r() < .35) { const w = 3 + r() * 4, gl = 18 + r() * 20; stop(x + 16, C.glow); stop(x + 16 + w, C.glow); stop(x + 16 + w + gl, C.cream); x += 16 + w + gl; }
+  }
+  g.fillStyle = grad;
+  for (let j = 0; j < G.NJ; j++) for (let i = 0; i < G.NI; i++) if (G.at(i, j)) g.fillRect(i * CELL, j * CELL, CELL + .5, CELL + .5);
+  const RIM = 4, OUT = 2;
+  for (let j = 0; j < G.NJ; j++) for (let i = 0; i < G.NI; i++) {
+    if (!G.at(i, j)) continue;
+    const x0 = i * CELL, y0 = j * CELL;
+    const sides = [[!G.at(i, j - 1), x0, y0, CELL, RIM, x0, y0 - OUT, CELL, OUT], [!G.at(i, j + 1), x0, y0 + CELL - RIM, CELL, RIM, x0, y0 + CELL, CELL, OUT],
+                   [!G.at(i - 1, j), x0, y0, RIM, CELL, x0 - OUT, y0, OUT, CELL], [!G.at(i + 1, j), x0 + CELL - RIM, y0, RIM, CELL, x0 + CELL, y0, OUT, CELL]];
+    for (const [open, a, b, w, h, oa, ob, ow, oh] of sides) if (open) {
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(a, b, w, h);
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(oa, ob, ow, oh);
+    }
+  }
+  return G;
+}
+// a slice of the depth, the silhouette in grey, darker toward the middle of the block
+function slice(cv, G, k) {
+  const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
+  const t = Math.abs(k / (SLICES - 1) - .5) * 2;
+  g.fillStyle = C.grey;
+  for (let j = 0; j < G.NJ; j++) for (let i = 0; i < G.NI; i++) if (G.at(i, j)) g.fillRect(i * CELL, j * CELL, CELL + .5, CELL + .5);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${.22 - t * .12})`; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+}
+
+const block = document.getElementById('block'), fitEl = document.getElementById('fit');
+const mk = (cls, z, flip) => { const c = document.createElement('canvas'); if (cls) c.className = cls; c.width = W; c.height = H; c.style.transform = `translateZ(${z}px)${flip ? ' rotateY(180deg)' : ''}`; block.append(c); return c; };
+const slices = []; for (let k = 0; k < SLICES; k++) slices.push(mk('', -DEPTH / 2 + DEPTH * (k + .5) / SLICES));
+const front = mk('face', DEPTH / 2), back = mk('face', -DEPTH / 2, true);
+
+function fit() { const k = Math.min(innerWidth * .92 / W, innerHeight * .7 / H); fitEl.style.transform = `scale(${k})`; }
+addEventListener('resize', fit); fit();
+
+// a shuffled order, the same each visit
+const R = rng(5), queue = WORDS.slice();
+for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+const wordFor = n => queue[((n % queue.length) + queue.length) % queue.length];
+
+const HOLD = 2.2, TURN = 1.4, PERIOD = HOLD + TURN;
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+let shown = -1, clock = 0, last = null;
+// the slices are seen through the side that faces us. when that is the back, they are seen from behind, so they turn
+// round with the word, or the depth would show the word mirrored
+const sliceZ = slices.map((c, k) => -DEPTH / 2 + DEPTH * (k + .5) / SLICES);
+function put(n) {
+  C = SETS[((n % SETS.length) + SETS.length) % SETS.length];
+  const G = face(n % 2 === 0 ? front : back, wordFor(n)), flip = n % 2 === 1;
+  slices.forEach((c, k) => { slice(c, G, k); c.style.transform = `translateZ(${sliceZ[k]}px)${flip ? ' rotateY(180deg)' : ''}`; });
+  shown = n;
+}
+
+function frame(t) {
+  const n = Math.floor(t / PERIOD), u = t - n * PERIOD;
+  const k = u < HOLD ? 0 : ease((u - HOLD) / TURN);
+  const showing = k < .5 ? n : n + 1;
+  if (showing !== shown) put(showing);
+  const tilt = REDUCED ? -6 : -8 + 4 * Math.sin(t * .6);
+  block.style.transform = `rotateX(${tilt}deg) rotateY(${(n + k) * 180}deg)`;
+}
+// a click jumps straight to the next turn
+addEventListener('click', () => { const n = Math.floor(clock / PERIOD); clock = Math.max(clock, n * PERIOD + HOLD); });
+if (REDUCED) {
+  // no turning. the word simply changes in place every few seconds
+  let n = 0; put(0); frame(0);
+  setInterval(() => { n += 2; put(n); }, PERIOD * 1000);
+} else {
+  const loop = now => { if (last !== null) clock += Math.min(.1, (now - last) / 1000); last = now; frame(clock); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>

@@ -1,0 +1,129 @@
+/* Per-slide compositions. Coordinates are on the 1920x1080 stage. */
+.n { color: var(--ink); font-size: 22px; margin-right: 6px; }
+.mono { font-family: var(--mono); color: var(--ink); }
+
+/* 04 the solid triangle, built and animated by the TRI block in slides.js */
+.s4 .tri { left: 0; top: 0; width: 1920px; height: 1080px; }
+.tri svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tri path { fill: var(--ink); stroke: none; }
+.tri text { font-family: var(--font); font-size: 30px; fill: var(--ink); text-anchor: middle; }
+.tri text.mid { fill: var(--bg); }
+
+/* 01 Say P, the letter's real outline, animated in slides.js (timing in the SAY object there) */
+.s1 .say-p { left: 812px; top: 190px; width: 296px; height: 700px; overflow: visible; }
+.say-p path { fill: var(--ink); fill-rule: evenodd; }
+.s1 .say-count { display: flex; gap: 14px; font-size: 34px; font-weight: 200; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+
+/* 02 History, three glyphs centered on the whole screen with one line above and a label under each */
+.s2 .s2-glyphs { inset: 0; display: flex; align-items: center; justify-content: center; }
+.s2-glyphs > div { display: flex; gap: 216px; font-size: 560px; }
+.s2-glyphs .g { position: relative; }
+.s2-glyphs .dg { display: block; height: .7em; width: auto; }
+.s2-glyphs .dg path { fill: var(--ink); fill-rule: evenodd; }
+.s2-glyphs .lab { position: absolute; left: 50%; top: calc(100% + 26px); transform: translateX(-50%); font-size: 18px; line-height: 1.4; text-align: center; white-space: nowrap; color: var(--ink-2); }
+.s2-glyphs .lab b { display: block; font-weight: 400; color: var(--ink); }
+.s2 .s2-line { left: 0; right: 0; top: 240px; font-size: 36px; text-align: center; }
+
+/* 03 Press, one still page. Small images at different sizes on one line that ends at the machine */
+.s3 .s3-word { font-family: var(--display); font-size: 72px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.s3-word span { margin-left: 8px; font-family: var(--font); font-size: 26px; font-weight: 400; }
+.s3 #s3-from { left: 96px; top: 76px; } .s3 #s3-to { left: 880px; top: 620px; }
+.s3 .s3-small { display: block; }
+.s3 .i1 { left: 210px; top: 190px; width: 210px; height: 210px; }
+.s3 .i2 { left: 530px; top: 130px; width: 130px; height: 130px; }
+.s3 .i3 { left: 470px; top: 470px; width: 180px; height: 180px; }
+.s3 .i4 { left: 800px; top: 360px; width: 120px; height: 120px; }
+.s3 .s3-machine { left: 1090px; top: 80px; height: 920px; width: auto; display: block; }
+.s3 .s3-q { left: 96px; top: 900px; font-family: var(--display); font-weight: 500; font-size: 48px; line-height: 1; }
+
+/* 05 Field of P-verbs, after a typeset magazine spread */
+.s5 .field-head { left: 72px; right: 72px; top: 56px; display: flex; justify-content: space-between; align-items: flex-start; }
+.fh-title { font-family: var(--display); font-weight: 500; font-size: 36px; line-height: 1; }
+.s5 .field { left: 72px; right: 72px; top: 120px; font-size: 17px; line-height: 21px; }
+.fblock + .fblock { margin-top: 14px; }
+.flabel { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); height: 21px; }
+.frow { display: flex; height: 21px; align-items: baseline; white-space: nowrap; }
+.frow i { flex: 1 1 0; min-width: 6px; height: 21px; align-self: flex-start; overflow: hidden; }
+/* marks in the gaps, typed with the words. A gap's width comes from flex-grow alone, so nothing in it moves a word */
+.frow u { display: block; margin: 0 6px; text-decoration: none; white-space: nowrap; transition: color .6s var(--ease); }
+.frow u.bar b { display: block; width: 0; height: 11px; margin-top: 5px; background: currentColor; }
+.frule { height: 21px; white-space: nowrap; overflow: hidden; transition: color .6s var(--ease); }
+.frow span { flex: 0 0 auto; transition: color .6s var(--ease), background .6s var(--ease); padding: 0 2px; }
+/* each word holds its typed part and its untyped part, the untyped part keeps the space reserved */
+.frow b { font-weight: inherit; }
+.frow em { font-style: normal; visibility: hidden; }
+.s5 .flabel { visibility: hidden; }
+.s5 .fblock.begun .flabel { visibility: visible; }
+.type-caret { position: absolute; width: 2px; height: 19px; background: var(--ink); pointer-events: none; }
+.native .frow { justify-content: flex-start; } .native .frow i { flex: 0 0 60px; }
+.s-field[data-shown="1"] .human .frow span, .s-field[data-shown="2"] .human .frow span { color: #3a3a38; }
+.s-field[data-shown="1"] .mine, .s-field[data-shown="2"] .mine { background: var(--ink); color: var(--bg); }
+.s-field[data-shown="2"] .human .frow span.change { color: var(--ink); }
+.s-field[data-shown="1"] .human u, .s-field[data-shown="2"] .human u, .s-field[data-shown="1"] .human .frule, .s-field[data-shown="2"] .human .frule { color: #3a3a38; }
+/* the 53 borrowed verbs are struck through, they have already been taken */
+.s-field[data-shown="1"] .borrowed .frow span, .s-field[data-shown="2"] .borrowed .frow span { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* 06 Pattern, each verb in a hairline frame, two separate graphs. Positions and links are in S6 in slides.js */
+.s6 .s6-h { top: 80px; font-family: var(--display); font-size: 60px; font-weight: 500; line-height: 1.1; }
+.s6 .h1 { left: 96px; } .s6 .h2 { left: 1060px; }
+.s6 .s6-frames { inset: 0; }
+.s6-frames div { position: absolute; padding: 8px 16px; border: 1px solid var(--ink); font-size: 34px; line-height: 1.2; }
+
+/* 07 Why, one line of argument */
+.s7 .s7-n { font-family: var(--display); font-weight: 500; font-size: 56px; line-height: 1.1; top: 320px; }
+.s7 #s7-a { left: 96px; } .s7 #s7-b { left: 610px; } .s7 #s7-d { left: 1400px; }
+.s7 #s7-d .t { margin-top: 12px; color: var(--ink-2); font-family: var(--font); font-weight: 400; }
+.s7 .s7-slider { left: 1000px; top: 250px; width: 260px; height: 260px; }
+.s7-slider .vf { position: absolute; left: 0; top: 0; font-size: 28px; transition: opacity .8s; }
+.s7[data-shown="3"] .vf { opacity: .12; }
+.s7-slider .glyph { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-family: var(--display); font-size: 150px; line-height: 1.1; font-weight: 900; }
+.s7-slider .track { position: absolute; left: 0; right: 0; top: 240px; border-top: 1px solid var(--ink-2); }
+.s7-slider .thumb { position: absolute; left: 0; top: 233px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); }
+.s7-slider.on .thumb { animation: slide 3s .4s var(--ease) infinite alternate; }
+.s7-slider.on .glyph { animation: blur 3s .4s var(--ease) infinite alternate; }
+@keyframes slide { to { left: calc(100% - 14px); } }
+@keyframes blur { to { filter: blur(14px); } }
+
+/* the table that builds over 07 to 09, same place on each */
+.vt { left: 96px; top: 790px; width: 620px; font-size: 24px; }
+.vr { display: grid; grid-template-columns: 260px 140px 1fr; padding: 8px 0; border-top: 1px solid var(--ink-3); }
+.vh { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); border-top: 0; }
+
+/* 08 Stake, the prompts crossed by the bars, the key line and table clear of them on the right */
+.s8 .s8-p { left: 96px; font-family: var(--display); font-size: 72px; font-weight: 500; line-height: 1; }
+.s8 #s8-p1 { top: 150px; } .s8 #s8-p2 { top: 240px; }
+.s8 .s8-key { left: 900px; top: 430px; width: 920px; font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1.2; }
+.s8-bars { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; mix-blend-mode: difference; }
+.s8-bars path { fill: none; stroke: var(--ink); stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.s8.active .s8-bars path { animation: draw .28s cubic-bezier(.3, 0, .1, 1) forwards; animation-delay: calc(var(--d) * 45ms + .1s); }
+
+/* 09 Proposal, the live system is the main thing */
+.s9 .title { top: 68px; }
+/* the iframe stays 1920x1080 and only its scale changes, so the system never resizes mid-demo */
+.s9 .s9-proto { left: 96px; top: 140px; width: 1636px; height: 920px; transition: left .35s var(--ease), top .35s var(--ease), width .35s var(--ease), height .35s var(--ease); }
+.s9-proto .frame { width: 100%; height: 100%; outline: 1px solid var(--ink-3); overflow: hidden; }
+.s9-proto.live .frame { outline: 2px solid var(--ink); }
+.s9-proto iframe { display: block; width: 1920px; height: 1080px; border: 0; transform: scale(.85208); transform-origin: 0 0; transition: transform .35s var(--ease); }
+body.demo .s9 .s9-proto { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 5; }
+body.demo .s9-proto iframe { transform: none; }
+body.demo .s9-proto .frame { outline: 0; }
+body.demo .hit-next, body.demo .hit-back { display: none; }
+
+/* 10 Close */
+.s10 .c1 { left: 96px; top: 360px; font-family: var(--display); font-weight: 500; font-size: 84px; line-height: 1; }
+.s10 .c2 { left: 96px; top: 600px; font-family: var(--display); font-weight: 500; font-size: 84px; line-height: 1; }
+
+/* Fig. 2.5, the Albion press, live, in place of the photograph. No frame, transparent, the squashed words fall over the figure */
+.s3 .s3-press { left: 640px; top: 0; width: 1280px; height: 1080px; border: 0; display: block; background: transparent; pointer-events: none; color-scheme: light; }
+
+/* On the report pages the slide text is set in the page's four sizes, whatever the stage is scaled to.
+   --k is the stage's scale, set in site.js. The 581-word field and the letterforms keep their own sizes, they are data and drawing */
+.fig .s2-glyphs .lab { font-size: calc(var(--fs-s) / var(--k, 1)); }
+.fig .s3 .s3-word { font-size: calc(var(--fs-l) / var(--k, 1)); }
+.fig .s3-word span { font-size: calc(var(--fs-s) / var(--k, 1)); }
+.fig .s3 .s3-q { font-size: calc(var(--fs-m) / var(--k, 1)); }
+.fig .s5 .fh-title { font-size: calc(var(--fs-m) / var(--k, 1)); }
+.fig .s6 .s6-h { font-size: calc(var(--fs-l) / var(--k, 1)); }
+.fig .s6-frames div { font-size: calc(var(--fs-m) / var(--k, 1)); }
+.fig .s8 .s8-p { font-size: calc(var(--fs-l) / var(--k, 1)); }
+.fig .s8 .s8-key { font-size: calc(var(--fs-l) / var(--k, 1)); }

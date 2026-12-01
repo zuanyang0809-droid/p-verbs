@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pute, the senses</title>
+<link rel="icon" href="data:,">
+<style>
+  /* The word pute acting out one sense of its own entry, chosen by ?s=2 to ?s=5. It sits at the bottom left in the
+     headword's bold, as on the Pute page. 02 cut a step at a time and say enough. 03 count it yourself.
+     04 put marks in that stay. 05 prune it like a vine to three buds. Nothing can be undone in any of them */
+  :root { --ink: #000; --grey: #a4a8ab; --face: Arial, "Helvetica Neue", Helvetica, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+  body { font: 700 13px/1 var(--face); color: var(--ink); user-select: none; cursor: pointer; -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .ui { position: fixed; right: 0; bottom: 8px; display: flex; gap: 8px; align-items: center; }
+  .count { padding: 4px 6px 3px; background: #000; color: #fff; font-variant-numeric: tabular-nums; }
+  button { font: 700 13px/1 var(--face); padding: 5px 9px 4px; border: 1.5px solid #000; background: #fff; color: #000; cursor: pointer; }
+  button:hover { background: var(--c); }
+  button[hidden] { display: none; }
+  #noundo { position: fixed; left: 0; top: 8px; padding: 5px 9px 4px; background: #000; color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #noundo.on { opacity: 1; }
+  canvas.no { animation: no .42s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes no { 20% { transform: translateX(-12px); } 45% { transform: translateX(10px); } 70% { transform: translateX(-6px); } 100% { transform: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ui"><span class="count" id="count"></span><button id="act" type="button" hidden></button></div>
+<div id="noundo">pute has no undo</div>
+<script>
+// set inside the Pute page with the headword's place, the frame is see-through so the page shows around the word
+if (/[?&]fs=/.test(location.search)) document.documentElement.style.cssText += ";background:transparent", addEventListener("DOMContentLoaded", () => document.body.style.background = "transparent");
+(() => {
+const S = +(new URLSearchParams(location.search).get("s") || 2);
+const COL = { 2: "#59dc12", 3: "#ffb1f4", 4: "#a2b0f3", 5: "#f65720" }[S] || "#59dc12";
+document.documentElement.style.setProperty("--c", COL);
+const cv = document.getElementById("c"), cx = cv.getContext("2d"), countEl = document.getElementById("count"), act = document.getElementById("act");
+const FACE = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
+let W, H, dpr, fs, base, X0 = 0, cells = [], CELL;
+let seed = 31 * S; const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+
+// the word, set like the headword. Its ink is read back as a grid of small cells, which each sense works on
+function layout() {
+  dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fs = Math.min(W * .3, H * .62); base = H - 6 - fs * .1; X0 = 0;
+  // the Pute page passes the headword's size and place, so the word starts as the very same word
+  const q = new URLSearchParams(location.search); if (q.has("fs")) { fs = +q.get("fs"); X0 = +q.get("x"); base = +q.get("b"); }
+  const m = document.createElement("canvas"); m.width = W; m.height = H; const g = m.getContext("2d");
+  g.font = `700 ${fs}px ${FACE}`; g.letterSpacing = `${-.05 * fs}px`; g.fillStyle = "#000"; g.textBaseline = "alphabetic";
+  g.fillText("pute", X0, base);
+  CELL = Math.max(5, Math.round(fs / 34));
+  const px = g.getImageData(0, 0, W, H).data; cells = [];
+  for (let y = 0; y < H; y += CELL) for (let x = 0; x < W; x += CELL) {
+    const X = Math.min(W - 1, x + CELL / 2 | 0), Y = Math.min(H - 1, y + CELL / 2 | 0);
+    if (px[(Y * W + X) * 4 + 3] > 127) cells.push({ x, y, on: 1, mark: 0 });
+  }
+}
+const word = () => { cx.font = `700 ${fs}px ${FACE}`; cx.letterSpacing = `${-.05 * fs}px`; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic"; cx.fillText("pute", X0, base); };
+const near = (x, y) => { let best = null, d = 1e9; for (const c of cells) { const e = Math.hypot(c.x + CELL / 2 - x, c.y + CELL / 2 - y); if (e < d) { d = e; best = c; } } return best; };
+
+// ⌘Z anywhere, and the parent page's ⌘Z, is refused
+const tip = document.getElementById("noundo"); let tipT = 0;
+function refuse() { cv.classList.remove("no"); void cv.offsetWidth; cv.classList.add("no"); tip.classList.add("on"); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove("on"), 1600); }
+
+// ---------- 02. one step at a time, no undo, you say enough ----------
+// each pute bites one piece off the word, from wherever its edge is. The count is of steps. enough stops it there
+const two = (() => {
+  let steps = 0, done = false;
+  const edge = () => cells.filter(c => c.on && cells.some(o => !o.on && Math.abs(o.x - c.x) <= CELL && Math.abs(o.y - c.y) <= CELL)).length;
+  return {
+    start() { act.hidden = false; act.textContent = "enough"; act.onclick = e => { e.stopPropagation(); done = true; act.hidden = true; countEl.textContent = `enough, after ${steps} ${steps === 1 ? "step" : "steps"}`; draw(); remember(); }; countEl.textContent = "0 steps"; },
+    step(x, y) {
+      if (done) return;
+      const live = cells.filter(c => c.on); if (live.length < 12) return;
+      // start from the clicked point, or a random one, and take a round bite around it
+      const at = x == null ? live[Math.floor(rand() * live.length)] : near(x, y);
+      const r = CELL * (2.2 + rand() * 2.2);
+      live.forEach(c => { if (Math.hypot(c.x - at.x, c.y - at.y) < r) c.on = 0; });
+      steps++; countEl.textContent = `${steps} ${steps === 1 ? "step" : "steps"}`; draw();
+    },
+    snap: () => ({ steps, done, on: cells.map(c => c.on) }),
+    load(t) { steps = t.steps; done = t.done; cells.forEach((c, i) => c.on = t.on[i]); act.hidden = done; countEl.textContent = done ? `enough, after ${steps} ${steps === 1 ? "step" : "steps"}` : `${steps} ${steps === 1 ? "step" : "steps"}`; },
+    // the word stays the headword's smooth type, and each bite is cut out of it
+    draw() { word(); cx.save(); cx.globalCompositeOperation = "destination-out"; for (const c of cells) if (!c.on) cx.fillRect(c.x - .5, c.y - .5, CELL + 1, CELL + 1); cx.restore();
+             if (!done) for (const c of cells) if (!c.on) { cx.fillStyle = COL; cx.globalAlpha = .35; cx.fillRect(c.x, c.y, CELL + .5, CELL + .5); cx.globalAlpha = 1; } }
+  };
+})();
+
+// ---------- 03. reckon alone. you count the cells of the word by hand, the machine's total stays hidden ----------
+const three = (() => {
+  let counted = 0, shown = false;
+  return {
+    start() { act.hidden = false; act.textContent = "check"; act.onclick = e => { e.stopPropagation(); shown = true; act.hidden = true; countEl.textContent = `you counted ${counted}. the word has ${cells.length}.`; draw(); remember(); }; countEl.textContent = "you counted 0"; },
+    step(x, y) {
+      if (shown) return;
+      const free = cells.filter(c => !c.mark); if (!free.length) return;
+      // click a cell to count it. ⌘P counts the next one along the line, as a finger would
+      const c = x == null ? free[0] : near(x, y);
+      if (!c || c.mark) return;
+      c.mark = ++counted; countEl.textContent = `you counted ${counted}`; draw();
+    },
+    snap: () => ({ counted, shown, mk: cells.map(c => c.mark) }),
+    load(t) { counted = t.counted; shown = t.shown; cells.forEach((c, i) => c.mark = t.mk[i]); act.hidden = shown; countEl.textContent = shown ? `you counted ${counted}. the word has ${cells.length}.` : `you counted ${counted}`; },
+    // the word is set as dots, one dot for each thing to count, and each dot you count turns the sense's colour
+    draw() {
+      for (const c of cells) {
+        cx.fillStyle = c.mark ? COL : "#000";
+        cx.beginPath(); cx.arc(c.x + CELL / 2, c.y + CELL / 2, CELL * .34, 0, 7); cx.fill();
+      }
+    }
+  };
+})();
+
+// ---------- 04. put in one mark at a time, a hole punched in the word, and it stays ----------
+const four = (() => {
+  let holes = [];
+  return {
+    start() { act.hidden = true; countEl.textContent = "0 inputs"; },
+    step(x, y) {
+      // the hole lands where you press, snapped to a punch-card grid. ⌘P punches the next free place along the word
+      const live = cells.filter(c => !c.mark); if (!live.length) return;
+      let c = x == null ? live[Math.floor(rand() * live.length)] : near(x, y);
+      const G = CELL * 3, gx = Math.round(c.x / G) * G, gy = Math.round(c.y / G) * G;
+      if (holes.some(h => h.x === gx && h.y === gy)) return;
+      holes.push({ x: gx, y: gy }); cells.forEach(k => { if (Math.hypot(k.x - gx, k.y - gy) < G * .5) k.mark = 1; });
+      countEl.textContent = `${holes.length} ${holes.length === 1 ? "input" : "inputs"}`; draw();
+    },
+    snap: () => ({ holes: holes.map(h => ({ ...h })), mk: cells.map(c => c.mark) }),
+    load(t) { holes = t.holes.map(h => ({ ...h })); cells.forEach((c, i) => c.mark = t.mk[i]); countEl.textContent = `${holes.length} ${holes.length === 1 ? "input" : "inputs"}`; },
+    draw() {
+      word();
+      for (const h of holes) {
+        cx.fillStyle = "#fff"; cx.beginPath(); cx.roundRect(h.x - CELL * .9, h.y - CELL * 1.3, CELL * 1.8, CELL * 2.6, CELL * .5); cx.fill();
+        cx.strokeStyle = COL; cx.lineWidth = 1.5; cx.stroke();
+      }
+    }
+  };
+})();
+
+// ---------- 05. prune it like a vine. twigs grow off the letters, each pute cuts one, until three buds are left ----------
+const five = (() => {
+  let twigs = [], cut = 0;
+  function grow() {
+    twigs = [];
+    const tops = cells.filter(c => !cells.some(o => o.x === c.x && o.y === c.y - CELL));   // cells with nothing above
+    if (!tops.length) return;   // the word is not on screen yet, a frame too small to hold it
+    for (let i = 0; i < 12; i++) {
+      const c = tops[Math.floor(rand() * tops.length)];
+      const pts = [[c.x + CELL / 2, c.y]]; let a = -Math.PI / 2 + (rand() - .5) * 1.4, len = fs * (.12 + rand() * .2);
+      for (let k = 0; k < 4; k++) { const [px, py] = pts[pts.length - 1]; a += (rand() - .5) * .6; pts.push([px + Math.cos(a) * len / 4, py + Math.sin(a) * len / 4]); }
+      twigs.push({ pts, on: true, fall: 0 });
+    }
+  }
+  return {
+    start() { act.hidden = true; grow(); countEl.textContent = `${twigs.length} buds`; },
+    step(x, y) {
+      const live = twigs.filter(t => t.on); if (live.length <= 3) return;
+      let t = live[0];
+      if (x != null) { let d = 1e9; for (const s of live) { const e = Math.min(...s.pts.map(([a, b]) => Math.hypot(a - x, b - y))); if (e < d) { d = e; t = s; } } }
+      t.on = false; t.fall = 1; cut++;
+      const left = twigs.filter(s => s.on).length;
+      countEl.textContent = left <= 3 ? "three buds left. enough." : `${left} buds`;
+      anim();
+    },
+    snap: () => ({ on: twigs.map(t => t.on) }),
+    load(t) { twigs.forEach((s, i) => { s.on = t.on[i]; s.fall = 0; }); const left = twigs.filter(s => s.on).length; countEl.textContent = left <= 3 ? "three buds left. enough." : `${left} buds`; },
+    draw() {
+      word();
+      for (const t of twigs) {
+        if (!t.on && t.fall <= 0) continue;
+        cx.save(); if (!t.on) { cx.globalAlpha = t.fall; cx.translate(0, (1 - t.fall) * 80); }
+        cx.strokeStyle = "#000"; cx.lineWidth = Math.max(2, fs / 60); cx.lineCap = "round"; cx.beginPath();
+        t.pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
+        const [bx, by] = t.pts[t.pts.length - 1]; cx.fillStyle = COL; cx.beginPath(); cx.arc(bx, by, Math.max(4, fs / 28), 0, 7); cx.fill();
+        cx.restore();
+      }
+    },
+    tick() { let moving = false; for (const t of twigs) if (!t.on && t.fall > 0) { t.fall = Math.max(0, t.fall - .04); moving = true; } return moving; }
+  };
+})();
+
+const SENSE = { 2: two, 3: three, 4: four, 5: five }[S] || two;
+function draw() { cx.clearRect(0, 0, W, H); SENSE.draw(); }
+function anim() { const go = () => { const m = SENSE.tick && SENSE.tick(); draw(); if (m) requestAnimationFrame(go); }; requestAnimationFrame(go); }
+
+// every step is kept. ⌘Z goes back one, ⌘⇧Z forward again, and a new step drops what was ahead
+let hist = [], at = 0;
+const remember = () => { const t = JSON.stringify(SENSE.snap()); if (hist[at] === t) return; hist = hist.slice(0, at + 1); hist.push(t); at = hist.length - 1; };
+function undo() { if (at > 0) { at--; SENSE.load(JSON.parse(hist[at])); draw(); } }
+function redo() { if (at < hist.length - 1) { at++; SENSE.load(JSON.parse(hist[at])); draw(); } }
+function step(x, y) { SENSE.step(x, y); remember(); }
+function start() { layout(); SENSE.start(); draw(); hist = [JSON.stringify(SENSE.snap())]; at = 0; }
+addEventListener("click", e => { if (e.target === act) return; step(e.clientX, e.clientY); });
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && k === "p") { e.preventDefault(); step(); }
+  else if ((e.metaKey || e.ctrlKey) && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.metaKey || e.ctrlKey) && k === "y") { e.preventDefault(); redo(); }
+  else if (e.key === "Enter" || e.key === " ") step();
+});
+addEventListener("message", e => { const k = e.data && e.data.pute; if (k === "p") step(); else if (k === "z") undo(); else if (k === "y") redo(); });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(start, 150); });
+document.fonts.ready.then(start);
+})();
+</script>
+</body>
+</html>

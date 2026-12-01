@@ -1,0 +1,339 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>P-verb library</title>
+<style>
+:root { --ink:#111110; --font:Arial, "Helvetica Neue", Helvetica, sans-serif; }
+html, body { margin:0; height:100%; overflow:hidden; background:#fff; }
+.stage { position:absolute; left:50%; top:50%; width:1920px; height:1080px; transform-origin:center; overflow:hidden;
+  background:#fff; perspective:1000px; perspective-origin:50% 50%; }
+.world { position:absolute; left:50%; top:50%; width:0; height:0; transform-style:preserve-3d; }
+/* each verb is a word run over with a highlighter */
+.c { position:absolute; left:0; top:0; white-space:nowrap; font-family:var(--font); font-weight:700;
+  font-size:46px; line-height:1; letter-spacing:-.01em; color:var(--ink); padding:5px 9px 3px; }
+.c.w { --fg:#fff; }
+/* once every word is in place the highlighter fades, --f goes 0 to 1. hovering a word brings its colour back */
+@property --f { syntax:'<number>'; inherits:true; initial-value:0; }
+.c { --fg:var(--ink); transition:--f .35s ease;
+  background:color-mix(in srgb, var(--bg) calc(100% - var(--f) * 100%), transparent);
+  color:color-mix(in srgb, var(--fg) calc(100% - var(--f) * 100%), var(--ink)); }
+.c:hover, .c.on { --f:0; transition-duration:.12s; }
+/* the side panel. a black folder lying on the right edge of the page, only its tab sticks out until it is pulled */
+.pane { position:fixed; top:0; right:0; z-index:20; transform-origin:top right; display:flex; align-items:flex-start; font-family:var(--font); color:#fff;
+  transform:translateX(calc(100% - 52px)); transition:opacity .4s; opacity:0; pointer-events:none; }
+.pane.ready { opacity:1; pointer-events:auto; }
+.tab { width:52px; height:150px; margin-top:96px; background:#000; border-radius:18px 0 0 18px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; font-weight:700; user-select:none; }
+.tab span { display:block; transition:transform .45s; }
+.pane.open .tab span { transform:rotate(180deg); }
+.body { width:520px; height:100%; overflow:auto; background:#000; padding:40px 36px 40px 30px; box-sizing:border-box; border-radius:0; scrollbar-width:none; }
+.body h3 { margin:0 0 22px; font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+.row { margin:0 0 10px; }
+.sw { display:inline-block; font:700 16px/1 var(--font); padding:5px 9px 3px; border:0; cursor:pointer; text-align:left; }
+.sw i { font-style:normal; font-weight:400; opacity:.7; }
+.sw.k { box-shadow:inset 0 0 0 1.5px #555; }
+.sw.off { outline:3px solid #fff; outline-offset:3px; }
+/* the verb card. the panel turns into it when a word is clicked */
+.card { display:none; }
+.pane.show-card .card { display:block; }
+.pane.show-card .filters { display:none; }
+.card .back { font:700 13px/1 var(--font); letter-spacing:.12em; text-transform:uppercase; background:none; border:0; padding:0; color:#fff; text-decoration:underline; cursor:pointer; margin:0 0 30px; }
+.card h2 { margin:0 0 10px; font-size:34px; line-height:1; text-transform:uppercase; }
+.card .say { margin:0 0 14px; font-size:16px; display:flex; align-items:center; gap:10px; }
+.card .say b { font-size:13px; letter-spacing:.12em; }
+.card .say button { font:700 13px/1 var(--font); color:#fff; background:none; border:1.5px solid #555; padding:4px 7px 3px; cursor:pointer; }
+.card .say button:hover { border-color:#fff; }
+.card .kind { font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#bbb; }
+.card .def { margin:22px 0 6px; font-size:16px; font-weight:700; line-height:1.35; }
+.card .ex { margin:8px 0 0; font-size:16px; font-style:italic; line-height:1.45; opacity:.75; }
+.card .ex::before { content:"\2014\00a0"; font-style:normal; }
+.card .ex:last-of-type { margin-bottom:6px; }
+.card .note { font-size:13px; color:#999; line-height:1.4; }
+.card h4 { margin:28px 0 10px; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:#bbb; }
+.card .chips { line-height:0; }
+.chip { display:inline-block; font:700 16px/1 var(--font); padding:5px 9px 3px; margin:0 6px 8px 0; color:#fff; box-shadow:inset 0 0 0 1.5px #555; vertical-align:middle; }
+.chip.hl { box-shadow:none; }
+.chip.go { cursor:pointer; }
+.chip.go:hover { box-shadow:inset 0 0 0 1.5px #fff; }
+.card .gt { display:inline-block; font:700 16px/1 var(--font); color:#777; margin:0 8px 8px 0; vertical-align:middle; }
+.card p.tx { margin:0; font-size:16px; line-height:1.4; }
+.c.sel { outline:3px solid var(--ink); outline-offset:3px; }
+.clear { margin-top:8px; font:700 13px/1 var(--font); letter-spacing:.1em; text-transform:uppercase; background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; color:#fff; }
+/* the core word, huge black type with no highlight, like the name behind the poster */
+.c.core { font-size:1000px; letter-spacing:-.045em; padding:0; background:none; }
+/* the sorted page, after the Figma frame 05a 581 P-verbs (333:207).
+   type scale for the sorted page and panel, in 1920 frame px. 34 title, 16 panel text, 13 labels.
+   the 581 words are sized to fill the page instead */
+.ov { position:absolute; left:0; top:0; z-index:5; pointer-events:none; font-family:var(--font); color:var(--ink); opacity:0; }
+.ov.title { font-weight:700; font-size:34px; letter-spacing:.01em; text-transform:uppercase; }
+.ov.lab { font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+/* the rule between groups. a broken black line like the homepage bars, thick runs and thin runs with small gaps */
+.ov.plus { height:7px; overflow:hidden; white-space:nowrap; font-size:0; }
+.ov.plus span { display:inline-block; vertical-align:middle; background:var(--ink); margin-right:5px; }
+</style></head><body>
+<div class="stage" id="stage"><div class="world" id="world"></div></div>
+<script>
+const stage = document.getElementById('stage'), world = document.getElementById('world');
+function fit() { const k = Math.max(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%,-50%) scale(${k})`; }
+addEventListener('resize', fit); fit();
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
+const io = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const P = 1000;
+const q = new URLSearchParams(location.search), freeze = q.has('t') ? parseFloat(q.get('t')) : null;
+
+// highlighter colours, one per WordNet verb class (lexicographer file). WordNet has 15 classes for verbs,
+// the small ones are merged so the 15 fit the 8 colours of the palette
+// the P-verbs palette, Figma Parts-of-Speech 401:263-272, yellow 404:282. [background, white text?]
+const HL = [['#f65720', 0], ['#59dc12', 0], ['#1e1cbd', 1], ['#a2b0f3', 0], ['#ffb1f4', 0], ['#fff001', 0], ['#a4a8ab', 0], ['#000000', 1]];
+
+fetch('p-verbs.json').then(r => r.json()).then(data => {
+  const r = rng(581), cards = [];
+  const CLASSES = [['contact'], ['communication'], ['change'], ['social', 'possession', 'competition'],
+    ['motion', 'body', 'consumption'], ['cognition', 'perception', 'emotion'], ['creation'], ['stative', 'weather']];
+  const gOf = {}; CLASSES.forEach((ls, i) => ls.forEach(l => gOf[l] = i));
+  const gN = CLASSES.map(() => 0); data.forEach(v => gN[gOf[v[3]]]++);
+
+  // ---- side panel. one button per colour, each a WordNet class
+  const pane = document.createElement('div'); pane.className = 'pane';
+  pane.innerHTML = '<div class="tab"><span>\u2039</span></div><div class="body"><div class="filters"><h3>WordNet class</h3>' +
+    '<div class="rows"></div>' +
+    '<button class="clear">Clear</button></div><div class="card"></div></div>';
+  document.body.appendChild(pane);
+  const lit = new Set(), litW = new Set();   // classes switched on, single words switched on
+  const relight = () => {
+    world.querySelectorAll('.c').forEach(e => e.classList.toggle('on', lit.has(+e.dataset.g) || litW.has(e.textContent)));
+    pane.querySelectorAll('.sw').forEach((b, i) => b.classList.toggle('off', lit.has(i)));
+  };
+  HL.forEach(([bg, white], i) => {
+    const row = document.createElement('div'); row.className = 'row';
+    const sw = document.createElement('button'); sw.className = 'sw'; sw.style.background = bg; sw.style.color = white ? '#fff' : 'var(--ink)'; if (bg === '#000000') sw.classList.add('k');
+    sw.innerHTML = `${CLASSES[i].join(' / ')} <i>${gN[i]}</i>`;
+    sw.onclick = () => { lit.has(i) ? lit.delete(i) : lit.add(i); relight(); };
+    row.append(sw); pane.querySelector('.rows').appendChild(row);
+  });
+  pane.querySelector('.tab').onclick = () => { pane.classList.toggle('open'); oT = pane.classList.contains('open') ? 1 : 0; if (!oT) closeCard(); };
+  pane.querySelector('.clear').onclick = () => { lit.clear(); litW.clear(); relight(); };
+  pane.addEventListener('click', ev => ev.stopPropagation());
+  pane.addEventListener('wheel', ev => ev.stopPropagation());
+
+  // ---- the verb card. everything on it comes from WordNet 3.0 (p-research/p-library.json),
+  // except the IN COMPUTING and IN HUMAN notes, which are written by hand and exist only for some borrowed verbs
+  const NOTES = {
+    pack: ['A program packs data into fewer bits, many files into one archive, code into a package that installs in one step.',
+           'You pack a bag by deciding what goes in and what is left behind, and the bag only holds so much.'],
+    prune: ['A program prunes a search tree or a network. It cuts the branches it judges will not pay off, so the rest can grow.',
+            'A gardener prunes one cut at a time and looks again before the next.'],
+  };
+  const KIND = ['Computer-native', 'P-Computer', 'P-Human'];
+  let LIB = {}; fetch('../../../p-library.json').then(r => r.json()).then(V => V.forEach(v => LIB[v.w] = v));
+  // two sentences for each verb in its first sense, so the card shows the scene it is used in
+  let EX = {}; fetch('../../../p-examples.json').then(r => r.ok ? r.json() : {}).then(E => EX = E).catch(() => {});
+  const byRoot = {}, kindOf = {};
+  const ipaOf = {};   // US pronunciation from the CMU Pronouncing Dictionary, turned into IPA. '' where CMU has no entry
+  data.forEach(([w, kind, root, , ipa]) => { (byRoot[root] = byRoot[root] || []).push(w); kindOf[w] = kind; ipaOf[w] = ipa; });
+  const say = w => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US';
+    const v = speechSynthesis.getVoices().find(v => v.lang === 'en-US' || v.lang === 'en_US'); if (v) u.voice = v;   // American voice only, never a British one
+    speechSynthesis.speak(u); };
+  const nice = x => x.replace(/_/g, ' ');
+  const chipOf = (w, cls = '') => { const v = LIB[w], go = !!v;
+    if (!go) return `<span class="chip ${cls}">${nice(w)}</span>`;
+    const [bg, white] = HL[gOf[v.lex]];
+    return `<span class="chip go hl ${cls}" data-w="${w}" style="background:${bg};color:${white ? '#fff' : 'var(--ink)'}">${w}</span>`; };
+  let selEl = null;
+  function openCard(w) {
+    const v = LIB[w]; if (!v) return;
+    const kind = kindOf[w], [bg, white] = HL[gOf[v.lex]];
+    const path = v.path[0] === w ? v.path : [w, ...v.path];
+    const fam = byRoot[v.root].filter(x => x !== w), famB = fam.filter(x => kindOf[x]);
+    const ways = v.ways.filter(x => x !== w);
+    let h = `<button class="back">\u2039 WordNet class</button>
+      <h2>${w}</h2>
+      <div class="say"><b>US</b><button class="play" data-say="${w}">\u25b6</button>${ipaOf[w] ? `<span>/${ipaOf[w]}/</span>` : ''}</div>
+      <div class="kind">${KIND[kind === 2 ? 0 : kind === 1 ? 1 : 2]}</div>
+      <div class="def">${v.def.replace(/;/g, ',')}</div>
+      ${(EX[w] || []).map(x => `<p class="ex">${x}</p>`).join('')}
+      <h4>WordNet class</h4><div class="chips"><span class="chip hl" style="background:${bg};color:${white ? '#fff' : 'var(--ink)'}">${v.lex}</span></div>
+      <h4>The climb</h4><div class="chips">${path.map((x, i) => (i ? '<span class="gt">\u203a</span>' : '') +
+        (i === path.length - 1 ? `<span class="chip hl" style="background:#fff;color:var(--ink)">${nice(x)}</span>` : x === w ? chipOf(x) : `<span class="chip">${nice(x)}</span>`)).join('')}</div>`;
+    if (ways.length) h += `<h4>Ways to ${w}</h4><div class="chips">${ways.map(x => LIB[x] ? chipOf(x) : `<span class="chip">${nice(x)}</span>`).join('')}</div>`;
+    h += `<h4>Also ends in ${nice(v.root)} / ${fam.length}</h4>`;
+    h += fam.length ? `<div class="chips">${fam.map(x => chipOf(x)).join('')}</div>` + (famB.length ? `<div class="note">${famB.length} of them ${famB.length === 1 ? 'is' : 'are'} borrowed by computing or born with it</div>` : '')
+                    : `<div class="note">No other P-verb climbs to ${nice(v.root)}</div>`;
+    if (NOTES[w]) h += `<h4>In computing</h4><p class="tx">${NOTES[w][0]}</p><h4>In human</h4><p class="tx">${NOTES[w][1]}</p>`;
+    const card = pane.querySelector('.card'); card.innerHTML = h; card.parentNode.scrollTop = 0;
+    pane.classList.add('show-card', 'open'); oT = 1;
+    // light the word and every P-verb that climbs to the same root
+    lit.clear(); litW.clear(); litW.add(w); fam.forEach(x => litW.add(x)); relight();
+    if (selEl) selEl.classList.remove('sel');
+    selEl = [...world.children].find(e => e.textContent === w); if (selEl) selEl.classList.add('sel');
+  }
+  const closeCard = () => { pane.classList.remove('show-card'); litW.clear(); relight(); if (selEl) selEl.classList.remove('sel'); selEl = null; };
+  pane.querySelector('.card').addEventListener('click', ev => {
+    if (ev.target.closest('.back')) return closeCard();
+    const sp = ev.target.closest('[data-say]'); if (sp) return say(sp.dataset.say);
+    const c = ev.target.closest('[data-w]'); if (c) openCard(c.dataset.w); });
+
+  const ce = document.createElement('div'); ce.className = 'c core'; ce.textContent = 'P-verb';
+  world.appendChild(ce); cards.push({ el: ce, x: 0, y: 0, z: -900 });
+  const groups = [[], [], []];   // born with computing, borrowed, still only human
+  for (const [w, kind, , lex] of data) {
+    let x, y, z;
+    do { const g = () => (r() + r() + r() - 1.5) / 1.5; x = g() * 3600; y = g() * 2100; z = g() * 3000; }
+    while (Math.abs(x) < 1500 && Math.abs(y) < 650 && z > -400 && z < 1900);   // keep a little room in front of the core word
+    const el = document.createElement('div'); const g = gOf[lex], [bg, white] = HL[g];
+    el.className = 'c' + (white ? ' w' : ''); el.style.setProperty('--bg', bg); el.dataset.g = g; el.textContent = w;
+    el.addEventListener('click', ev => { if (fd < .5) return; ev.stopPropagation(); openCard(w); });
+    world.appendChild(el); const card = { el, x, y, z }; cards.push(card);
+    groups[kind === 2 ? 0 : kind === 1 ? 1 : 2].push(card);
+  }
+
+  // ---- the sorted layout. three groups, each in alphabetical rows, justified across the page.
+  // it is worked out twice, once for the whole page and once squeezed left of the open panel
+  const L = -888, GAP = 10, PANEL = 520;
+  const mk = (cls, text) => { const d = document.createElement('div'); d.className = 'ov ' + cls; d.textContent = text; stage.appendChild(d); return d; };
+  const names = ['Computer-native', 'P-Computer', 'P-Human'];
+  const title = mk('title', '581 P-verbs (WordNet 3.0)'), labs = [], pluses = [];
+  groups.forEach((g, gi) => { labs.push(mk('lab', `${names[gi]} / ${g.length}`)); if (gi) { const d = mk('plus', ''), dr = rng(40 + gi); let x = 0;
+    while (x < 1776) { const w = 12 + Math.round(dr() * dr() * 150), thick = dr() < .55;   // dash lengths vary, some thick, some thin
+      const sp = document.createElement('span'); sp.style.width = w + 'px'; sp.style.height = (thick ? 7 : 2) + 'px'; d.appendChild(sp); x += w + 5; }
+    pluses.push(d); } });
+  const ov = [title, ...labs, ...pluses];
+  groups.flat().forEach(c => c.w0 = c.el.offsetWidth);
+  // lay the groups out at width W and scale S. returns where the page ends, the label heights and each card's centre
+  function layout(W, S) {
+    const ROW = 62 * S, labY = [], plusY = [], pos = new Map(); let y = -430, ord = 0;
+    groups.forEach((g, gi) => {
+      if (gi) { plusY.push(y - 6); y += 18; }
+      labY.push(y); y += 26;
+      let row = [], line = 0;
+      const flush = (last) => {
+        const used = row.reduce((a, c) => a + c.w0 * S, 0), extra = row.length > 1 && !last ? (W - used - GAP * (row.length - 1)) / (row.length - 1) : 0;
+        let x = L; for (const c of row) { const w = c.w0 * S; pos.set(c, [x + w / 2, y + ROW / 2]); x += w + GAP + extra; }
+        y += ROW; row = []; line = 0;
+      };
+      for (const c of g) { const w = c.w0 * S; c.order = ord++;
+        if (row.length && line + w > W) flush(false);
+        row.push(c); line += w + GAP; }
+      flush(gi !== 0);
+      y += 14;
+    });
+    return { end: y, labY, plusY, pos, W, S, N: ord };
+  }
+  const fitW = W => { let S = .6; while (layout(W, S).end > 520 && S > .2) S -= .005; return layout(W, S); };
+  // the panel hangs on the window edge at the stage's scale, so how much page it covers depends on the window shape
+  let K = 1, LB;
+  const LA = fitW(1776);   // page alone. the words take the largest size at which all 581 fill one screen
+  function sizePane() {
+    K = Math.max(innerWidth / 1920, innerHeight / 1080);
+    pane.style.height = innerHeight / K + 'px';
+    const edge = (innerWidth - PANEL * K - (innerWidth - 1920 * K) / 2) / K - 960;   // the panel's left edge in page units
+    LB = fitW(Math.min(1776, edge - 52 - 48 - L));   // page beside the open panel, clear of its tab
+  }
+  sizePane();
+  const N = LA.N, S = LA.S;
+  let o = 0, oT = 0;   // how far the panel is open
+  // where everything sits on the sorted page for the current panel state
+  function place() {
+    const k = io(o);
+    for (const c of groups.flat()) { const a = LA.pos.get(c), b = LB.pos.get(c); c.tx = lerp(a[0], b[0], k); c.ty = lerp(a[1], b[1], k); }
+    const at = (d, x, y) => d.style.transform = `translate(${x + 960}px,${y + 540}px)`;
+    at(title, L, -500);
+    labs.forEach((d, i) => at(d, L, lerp(LA.labY[i], LB.labY[i], k)));
+    pluses.forEach((d, i) => { at(d, L, lerp(LA.plusY[i], LB.plusY[i], k)); d.style.width = lerp(1776, LB.W, k) + 'px'; });
+    pane.style.transform = `scale(${K}) translateX(calc((100% - 52px) * ${1 - k}))`;
+    return lerp(LA.S, LB.S, k);
+  }
+  let Sk = place();
+  let pendW = q.get('w');   // ?w=pack opens that card once the page has sorted
+  addEventListener('resize', () => { sizePane(); Sk = place(); });
+  // the core word shrinks into the title
+  cards[0].tx = L + 120; cards[0].ty = -480; cards[0].order = -1; cards[0].core = 1;
+  cards.forEach(c => c.el.style.transform = `translate3d(${c.x}px,${c.y}px,${c.z}px) translate(-50%,-50%)`);
+
+  // the camera rests at the centre, then visits one, two or three viewpoints in a row before it comes home.
+  // the order is random but seeded, so the loop is always the same film. ?seed=n gives another one
+  const C = { tx: 0, ty: 0, tz: 0, dist: 2900, yaw: 0, pitch: 0 };
+  const V = (tx, ty, dist, yaw, pitch) => ({ tx, ty, tz: 0, dist, yaw, pitch });
+  const views = [
+    V(-1700, 900, 3400, -36, -16),   // left side, below, looking up to the right
+    V(1600, -900, 3600, 30, 14),     // right side, above, looking down to the left
+    V(0, 0, 5200, -12, 6),           // pulled far back, the whole cloud
+    V(1900, 700, 3200, 40, -12),     // right side, below
+    V(-1800, -800, 3500, -34, 14),   // left side, above
+    V(0, 1200, 4200, 8, -22),        // from underneath
+    V(-600, -200, 4600, 26, 8),      // far back, turned
+    V(0, 0, 1350, 8, -5)];           // zoom in on the core word
+  // zoom in close on a few single verbs, each from its own angle
+  const Z = rng(11), near = cards.slice(1).filter(c => Math.abs(c.x) < 1400 && Math.abs(c.y) < 800 && Math.abs(c.z) < 1400);
+  const WIDE = views.length - 1;   // views before this index are wide, the rest are zoom ins
+  for (let i = 0; i < 4; i++) { const c = near[Math.floor(Z() * near.length)];
+    views.push({ tx: c.x, ty: c.y, tz: c.z, dist: 760 + Z() * 340, yaw: (Z() - .5) * 50, pitch: (Z() - .5) * 30 }); }
+  const HOLD = 2, GO = 1.6, STAY = .5, TRIPS = 9;
+  const R = rng(parseInt(q.get('seed') || '7'));
+  const segs = []; let t = 0, last = -1;
+  const seg = (dur, a, b) => { segs.push([t, t + dur, a, b]); t += dur; };
+  for (let i = 0; i < TRIPS; i++) {
+    seg(HOLD, C, C);
+    const u = R(), k = u < .45 ? 1 : u < .8 ? 2 : 3;     // how many viewpoints before coming home
+    let from = C;
+    for (let j = 0; j < k; j++) {
+      let v; do { v = R() < .4 ? WIDE + Math.floor(R() * (views.length - WIDE)) : Math.floor(R() * WIDE); } while (v === last);   // about 4 in 10 stops are zoom ins
+      last = v; seg(GO, from, views[v]); seg(STAY, views[v], views[v]); from = views[v];
+    }
+    seg(GO, from, C);
+  }
+  const T = t; window.__plan = segs.map(s => [s[0].toFixed(1), views.indexOf(s[3])]);
+  const mix = (a, b, k) => { const o = {}; for (const key in a) o[key] = lerp(a[key], b[key], k); return o; };
+  function cam(t) {
+    const s = segs.find(s => t >= s[0] && t < s[1]) || segs[segs.length - 1];
+    return s[2] === s[3] ? s[2] : mix(s[2], s[3], io(clamp((t - s[0]) / (s[1] - s[0]))));
+  }
+
+  const D = Math.PI / 180;
+  const F = { tx: 0, ty: 0, tz: 0, dist: P, yaw: 0, pitch: 0 };   // straight on, one world pixel to one screen pixel
+  let p = q.has('p') ? parseFloat(q.get('p')) : 0, pT = p, fd = p > .98 ? 1 : 0;
+  function draw(t) {
+    const e = io(clamp(p * 1.4));
+    const c = mix(cam(t), F, e);
+    // each word leaves the cloud in reading order, so the page fills one word at a time
+    for (const k of cards) {
+      const d = k.core ? 0 : .55 * k.order / N, u = io(clamp((p - d) / .45));
+      const sc = k.core ? lerp(1, .036, u) : lerp(1, Sk, u);
+      k.el.style.transform = `translate3d(${lerp(k.x, k.tx, u)}px,${lerp(k.y, k.ty, u)}px,${lerp(k.z, 0, u)}px) translate(-50%,-50%) scale(${sc})`;
+      if (k.core) k.el.style.opacity = 1 - clamp((p - .6) / .3);
+      k.cur = [lerp(k.x, k.tx, u), lerp(k.y, k.ty, u), lerp(k.z, 0, u)];
+    }
+    ov.forEach(o => o.style.opacity = clamp((p - .75) / .25));
+    world.style.setProperty('--f', fd.toFixed(3));
+    // the panel only makes sense on the sorted page
+    pane.classList.toggle('ready', fd > .5);
+    if (pendW && fd > .5 && LIB[pendW]) { openCard(pendW); pendW = null; }
+    if (fd <= .5 && pane.classList.contains('open')) { pane.classList.remove('open'); oT = 0; closeCard(); }
+    world.style.transform = `translateZ(${P - c.dist}px) rotateX(${c.pitch}deg) rotateY(${c.yaw}deg) translate3d(${-c.tx}px,${-c.ty}px,${-c.tz}px)`;
+    const cy = Math.cos(c.yaw * D), sy = Math.sin(c.yaw * D), cp = Math.cos(c.pitch * D), sp = Math.sin(c.pitch * D);
+    for (const k of cards) {
+      const x = k.cur[0] - c.tx, y = k.cur[1] - c.ty, z = k.cur[2] - c.tz;
+      const depth = c.dist - (y * sp + (-x * sy + z * cy) * cp);
+      k.el.style.visibility = depth < 90 ? 'hidden' : 'visible';
+    }
+  }
+  // scroll or click to sort. scroll back to let the words go
+  addEventListener('wheel', ev => { pT = clamp(pT + ev.deltaY * .0007); }, { passive: true });
+  let ty0 = null;
+  addEventListener('touchstart', ev => ty0 = ev.touches[0].clientY, { passive: true });
+  addEventListener('touchmove', ev => { const yy = ev.touches[0].clientY; pT = clamp(pT + (ty0 - yy) * .002); ty0 = yy; }, { passive: true });
+  addEventListener('click', () => { pT = pT > .5 ? 0 : 1; });
+  addEventListener('keydown', ev => { if (ev.key === 'ArrowDown' || ev.key === ' ') pT = 1; if (ev.key === 'ArrowUp') pT = 0; });
+  const go = () => {
+    if (freeze !== null) { draw(freeze % T); return; }
+    const t0 = performance.now(); let last = t0;
+    const f = now => { const dt = Math.min(.05, (now - last) / 1000); last = now;
+      p += (pT - p) * (1 - Math.exp(-dt * 2.2));   // ease toward where the reader scrolled
+      const o0 = o; o = oT > o ? Math.min(oT, o + dt / .6) : Math.max(oT, o - dt / .6);   // the panel slides in .6 s and the words make room
+      if (o !== o0) Sk = place();
+      // the colours fade only after the last word has landed, and come back as soon as the words leave
+      fd = p > .98 ? Math.min(1, fd + dt / 1.2) : Math.max(0, fd - dt / .3);
+      draw(((now - t0) / 1000) % T); requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  go();
+});
+</script></body></html>

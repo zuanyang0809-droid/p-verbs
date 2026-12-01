@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-Verbs, the library</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css?v=86">
+<style>
+  /* the Library is the P-verb library itself, full screen under the bar. Nothing else on the page */
+  html, body { height: 100%; overflow: hidden; }
+  .libfull { position: fixed; left: 0; right: 0; top: 44px; bottom: 0; width: 100%; height: calc(100% - 44px); border: 0; display: block; background: #fff; }
+</style>
+<script type="speculationrules">{"prerender":[{"source":"list","urls":["index.html","library.html","pute.html"],"eagerness":"moderate"}]}</script>
+<script>
+// arriving from another page of the site, start under the colour that page grew into, so nothing shows before it
+try { var PT = { "index.html": "#f65720", "library.html": "#fff001", "pute.html": "#000000" }[sessionStorage.getItem("pt")]; if (PT) { document.documentElement.setAttribute("data-pt", ""); document.documentElement.style.setProperty("--ptc", PT); } } catch (e) {}
+</script>
+</head>
+<body class="page-library">
+<nav class="chbar on" style="transform:none" aria-label="Chapters"><button class="ptoggle" type="button" aria-expanded="false" aria-controls="tocdrop">P</button>
+  <div class="tocdrop" id="tocdrop">
+  <nav class="toc" aria-label="Contents">
+    <a href="index.html#ch1"><span>01</span><em>The mouth</em></a>
+    <a href="index.html#ch2"><span>02</span><em>The hand</em></a>
+    <a href="index.html#ch3"><span>03</span><em>The machine</em></a>
+    <a href="index.html#ch4"><span>04</span><em>Certainty and risk</em></a>
+    <a href="index.html#ch5"><span>05</span><em>Studies</em></a>
+    <a href="index.html#back"><span>+</span><em>Back matter</em></a>
+  </nav>
+  </div></nav>
+<nav class="tabs" aria-label="Sections"><a href="index.html">Research</a><a href="library.html" aria-current="page">Library</a><a href="pute.html"><s>Com</s>pute</a></nav>
+<iframe class="libfull" src="assets/demos/library/index.html" title="The P-verb library. 581 verbs, hover for colour, click for a card"></iframe>
+<script>
+// the P opens the research contents here too, as it does on the research page, and they fold away 3 s after the pointer leaves
+(() => { const bar = document.querySelector(".chbar"), t = bar.querySelector(".ptoggle"); let shut = 0;
+  const open = v => { bar.classList.toggle("open", v); t.setAttribute("aria-expanded", v); };
+  t.addEventListener("click", () => { clearTimeout(shut); open(!bar.classList.contains("open")); });
+  bar.addEventListener("mouseleave", () => { clearTimeout(shut); shut = setTimeout(() => open(false), 3000); });
+  bar.addEventListener("mouseenter", () => clearTimeout(shut)); })();
+</script>
+<script src="nav.js?v=3"></script>
+</body>
+</html>

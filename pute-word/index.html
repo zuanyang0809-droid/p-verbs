@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pute, the word</title>
+<link rel="icon" href="data:,">
+<style>
+  /* the pute machine run on the word itself. Each click cuts pute back one layer, the word, its file, its image,
+     its pixels, their numbers, the format, the bytes, the bits. Nothing is labelled and nothing can be undone */
+  :root { --bg: #ffffff; --ink: #000000; --ink-2: #6b6b68; --ink-3: #cfcfca;
+    --display: Arial, "Helvetica Neue", Helvetica, sans-serif; --mono: "Courier New", Courier, monospace; --ease: cubic-bezier(.2, .8, .2, 1); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+  body { font: 14px/1.4 var(--display); -webkit-font-smoothing: antialiased; user-select: none; cursor: pointer; }
+  body.bottom { cursor: default; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 32px; overflow: hidden; }
+  /* ?corner, as on the Pute page. Everything sits at the bottom left, and the word is the headword's bold */
+  body.corner #stage { align-items: flex-end; justify-content: flex-start; padding: 0 0 6px 0; }
+  body.corner .word { font-weight: 700; letter-spacing: -.05em; line-height: .9; }
+  #layer { position: relative; max-width: 100%; max-height: 100%; }
+  #layer.reveal { animation: reveal .55s var(--ease); }
+  @keyframes reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  #cutline { position: fixed; left: 0; right: 0; height: 1.5px; background: var(--ink); top: 0; opacity: 0; pointer-events: none; }
+  #cutline.go { animation: cutline .55s var(--ease); }
+  @keyframes cutline { 0% { top: 0; opacity: 1; } 100% { top: 100%; opacity: 1; } }
+
+  .word { font: 400 min(30vw, 62vh)/1 var(--display); letter-spacing: -.01em; white-space: nowrap; }
+  .file { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .file .icon { position: relative; width: 120px; height: 150px; border: 1.5px solid var(--ink); clip-path: polygon(0 0, 78% 0, 100% 17%, 100% 100%, 0 100%); }
+  .file .icon::after { content: ""; position: absolute; right: -1px; top: -1px; width: 27px; height: 27px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .file .name { font-size: 16px; }
+  img.pic, canvas.px { display: block; }
+  canvas.px { image-rendering: pixelated; }
+  .nums { display: grid; font-family: var(--mono); text-align: center; align-items: center; line-height: 1; }
+  .fmt { width: min(760px, 86vw); font: 12px/1.6 var(--mono); }
+  .fmt .bar { display: flex; height: 54px; border: 1px solid var(--ink); }
+  .fmt .bar span { border-right: 1px solid var(--ink); min-width: 3px; display: flex; align-items: flex-end; padding: 0 0 2px 4px; overflow: hidden; white-space: nowrap; }
+  .fmt .bar span.data { background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 4px); }
+  pre.hex { margin: 0; font: 11px/1.45 var(--mono); max-height: calc(100vh - 64px); overflow: hidden; }
+  pre.hex .o { color: var(--ink-3); }
+  /* ⌘Z. pute has no undo. The layer shakes no, and a line says so */
+  #noundo { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 5px 9px 4px; background: #000; color: #fff; font: 700 13px/1 var(--display); opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  #noundo.on { opacity: 1; }
+  #layer.no { animation: no .42s var(--ease); }
+  @keyframes no { 20% { transform: translateX(-12px); } 45% { transform: translateX(10px); } 70% { transform: translateX(-6px); } 100% { transform: none; } }
+</style>
+</head>
+<body>
+<div id="stage"><div id="layer"></div></div>
+<div id="cutline"></div>
+<script>
+if (/corner/.test(location.search)) document.body.classList.add("corner");
+const layer = document.getElementById("layer"), stage = document.getElementById("stage"), cutline = document.getElementById("cutline");
+const BOTTOM = 7;   // word, file, image, pixels, numbers, format, bytes, bits
+let depth = 0, mat = null;
+
+// the word is made into a real PNG, so every layer under it is the word's own data
+function makeMaterial() {
+  const c = document.createElement("canvas"); c.width = 720; c.height = 240;
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = "#000"; x.font = "400 230px Arial, Helvetica, sans-serif"; x.textAlign = "center"; x.textBaseline = "alphabetic";
+  x.fillText("pute", c.width / 2, 178);
+  return new Promise(res => c.toBlob(b => b.arrayBuffer().then(buf => {
+    const u8 = new Uint8Array(buf), url = URL.createObjectURL(b), img = new Image();
+    img.onload = () => res({ u8, url, img, w: c.width, h: c.height, chunks: chunks(u8) });
+    img.src = url;
+  }), "image/png"));
+}
+// the PNG's own parts. 8 bytes of signature, then chunks of length, type, data, check
+function chunks(u) {
+  const out = [{ t: "PNG", off: 0, len: 8 }]; let i = 8;
+  while (i + 8 <= u.length) {
+    const len = (u[i] << 24 | u[i + 1] << 16 | u[i + 2] << 8 | u[i + 3]) >>> 0, t = String.fromCharCode(u[i + 4], u[i + 5], u[i + 6], u[i + 7]);
+    out.push({ t, off: i, len: len + 12 }); i += len + 12;
+  }
+  return out;
+}
+
+function box() { return { w: stage.clientWidth - 64, h: stage.clientHeight - 64 }; }
+function fit(aw, ah) { const b = box(), s = Math.min(b.w / aw, b.h / ah); return { w: Math.floor(aw * s), h: Math.floor(ah * s) }; }
+function grey(cw) {
+  const ch = Math.max(1, Math.round(cw * mat.h / mat.w)), c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  const x = c.getContext("2d"); x.drawImage(mat.img, 0, 0, cw, ch);
+  return { c, ch, px: x.getImageData(0, 0, cw, ch).data };
+}
+
+// the Pute page passes the headword's size and place (?fs, x, t, in px of this frame), so the word starts as the very same word
+// set inside the Pute page with the headword's place, the frame is see-through so the page shows around the word
+if (/[?&]fs=/.test(location.search)) document.documentElement.style.cssText += ";background:transparent", addEventListener("DOMContentLoaded", () => document.body.style.background = "transparent");
+const HW = (() => { const q = new URLSearchParams(location.search); return q.has("fs") ? { fs: +q.get("fs"), x: +q.get("x"), t: +q.get("t") } : null; })();
+// the frame reaches below the stage only for the headword's descender. Every later layer stays inside the stage (?h),
+// clear of the sound and the forms under it
+if (HW) { const h = +new URLSearchParams(location.search).get("h"); if (h) { const st = document.getElementById("stage"); st.style.bottom = "auto"; st.style.height = h + "px"; } }
+function render(anim) {
+  layer.innerHTML = ""; layer.className = ""; layer.removeAttribute("style");
+  if (depth === 0) {
+    layer.innerHTML = `<div class="word">pute</div>`;
+    if (HW) { layer.style.cssText = `position:fixed;left:${HW.x}px;top:${HW.t}px;max-width:none;max-height:none`; layer.firstChild.style.fontSize = HW.fs + "px"; }
+  }
+  else if (depth === 1) layer.innerHTML = `<div class="file"><div class="icon"></div><div class="name">pute.png</div></div>`;
+  else if (depth === 2) { const f = fit(mat.w, mat.h); layer.innerHTML = `<img class="pic" src="${mat.url}" width="${f.w}" height="${f.h}" alt="">`; }
+  else if (depth === 3) {
+    const { c, ch } = grey(60), f = fit(60, ch); c.className = "px"; c.style.width = f.w + "px"; c.style.height = f.h + "px"; layer.appendChild(c);
+  } else if (depth === 4) {
+    const cw = 30, { ch, px } = grey(cw), f = fit(cw, ch), g = document.createElement("div");
+    g.className = "nums"; g.style.gridTemplateColumns = `repeat(${cw}, 1fr)`; g.style.width = f.w + "px"; g.style.height = f.h + "px";
+    g.style.fontSize = Math.max(6, Math.floor(f.w / cw / 2.2)) + "px";
+    let h = ""; for (let i = 0; i < cw * ch; i++) h += `<span>${px[i * 4]}</span>`;
+    g.innerHTML = h; layer.appendChild(g);
+  } else if (depth === 5) {
+    const total = mat.u8.length;
+    layer.innerHTML = `<div class="fmt"><div class="bar">${mat.chunks.map(k => `<span class="${k.t === "IDAT" ? "data" : ""}" style="flex:${Math.max(k.len / total, .02)}">${k.t === "IDAT" ? "" : k.t}</span>`).join("")}</div></div>`;
+  } else if (depth === 6) {
+    const u = mat.u8; let out = "";
+    for (let i = 0; i < u.length; i += 16) {
+      let line = ""; for (let j = i; j < Math.min(i + 16, u.length); j++) line += u[j].toString(16).padStart(2, "0") + " ";
+      out += `<span class="o">${i.toString(16).padStart(6, "0")}</span>  ${line}\n`;
+    }
+    layer.innerHTML = `<pre class="hex">${out}</pre>`;
+  } else {
+    const COLS = 256, rows = Math.ceil(mat.u8.length * 8 / COLS), f = fit(COLS, rows);
+    const c = document.createElement("canvas"); c.width = COLS; c.height = rows; c.className = "px"; c.style.width = f.w + "px"; c.style.height = f.h + "px";
+    const x = c.getContext("2d"), im = x.createImageData(COLS, rows), p = im.data;
+    for (let i = 0; i < COLS * rows; i++) {
+      const b = i >> 3, on = b < mat.u8.length && (mat.u8[b] >> (7 - (i & 7))) & 1, v = b >= mat.u8.length ? 255 : on ? 0 : 255;
+      p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); layer.appendChild(c);
+  }
+  document.body.classList.toggle("bottom", depth === BOTTOM);
+  if (anim) {
+    void layer.offsetWidth; layer.classList.add("reveal");
+    cutline.classList.remove("go"); void cutline.offsetWidth; cutline.classList.add("go");
+  }
+}
+
+// one click, one cut. there is no way back up, and at the bits there is nothing left to cut
+function cut() { if (!mat || depth === BOTTOM) return; depth++; render(true); }
+// ⌘P (or Ctrl P) is pute, one more cut. It takes the key of print, a P-verb the machine borrowed.
+// ⌘Z steps back up a layer and ⌘⇧Z goes down again, the person in charge of the machine can always go back
+let deepest = 0;   // the deepest layer reached since the last new cut, how far redo can go
+const cutOnce = () => { if (!mat || depth === BOTTOM) return; depth++; deepest = depth; render(true); };
+function undo() { if (depth > 0) { depth--; render(true); } }
+function redo() { if (depth < deepest) { depth++; render(true); } }
+removeEventListener("click", cut); addEventListener("click", cutOnce);
+function key(k) { if (k === "p") cutOnce(); else if (k === "z") undo(); else if (k === "y") redo(); }
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && (k === "p" || k === "z" || k === "y")) { e.preventDefault(); key(k === "z" && e.shiftKey ? "y" : k); return; }
+  if (e.key === "Enter" || e.key === " ") cutOnce();
+});
+// the page around it passes the same keys in, so they work without clicking into the figure first
+addEventListener("message", e => { if (e.data && ["p", "z", "y"].includes(e.data.pute)) key(e.data.pute); });
+addEventListener("resize", () => mat && render());
+render();
+document.fonts.ready.then(makeMaterial).then(m => { mat = m; });
+</script>
+</body>
+</html>

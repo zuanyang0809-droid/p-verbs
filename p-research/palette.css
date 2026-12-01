@@ -1,0 +1,13 @@
+/* The P-verbs palette, from Figma Parts-of-Speech, nodes 401:263–272, yellow from 404:282 (2026-11-27).
+   Not linked yet. Link it in index.html when a part of the site takes color. */
+:root {
+  --p-white:    #ffffff; /* 401:272 */
+  --p-black:    #000000; /* 401:271 */
+  --p-grey:     #a4a8ab; /* 401:266 */
+  --p-orange:   #f65720; /* 401:264 */
+  --p-green:    #59dc12; /* 401:263 */
+  --p-blue:     #1e1cbd; /* 401:268 */
+  --p-lavender: #a2b0f3; /* 401:265 */
+  --p-pink:     #ffb1f4; /* 401:267 */
+  --p-yellow:   #fff001; /* 404:282 */
+}

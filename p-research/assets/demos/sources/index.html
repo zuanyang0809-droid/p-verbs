@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources, on the shelf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout. One shelf of the nine sources the P-verbs research cites, standing in the bays of a metal shelf.
+     Click one and it comes off the shelf into the reading panel below, with its Chicago citation and where the research uses it.
+     The shelf sorts A to Z, as in the bibliography, or by year. White paper, Arial Bold set tight, palette highlighter blocks,
+     as on the research site. Type scale 34 / 16 / 13 only. A single light look, chosen to match the site. */
+  :root {
+    --paper: #ffffff; --ink: #000000; --ink-2: #4a4a4a; --grey: #a4a8ab; --rule: #e4e4e4;
+    --yellow: #fff001; --green: #59dc12; --lavender: #a2b0f3; --pink: #ffb1f4; --orange: #f65720; --blue: #1e1cbd;
+    --face: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    --mono: Menlo, "SF Mono", Consolas, monospace;
+    --fs-l: 34px; --fs-m: 16px; --fs-s: 13px;
+    color-scheme: light;
+  }
+  html { background: var(--paper); }
+  body { background: var(--paper); color: var(--ink); font-family: var(--face); font-size: var(--fs-m); line-height: 1.55; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding-block: 8px 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+  header { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; align-items: center; }
+  .no { padding: 6px 8px 5px; background: var(--yellow); font: 700 var(--fs-s)/1 var(--face); }
+  h1 { margin: 0; font: 700 var(--fs-l)/1.05 var(--face); letter-spacing: -.035em; text-wrap: balance; }
+  .lede { grid-column: 2; margin: 14px 0 0; max-width: 46ch; color: var(--ink-2); }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 0; }
+  .sort { display: flex; gap: 6px; }
+  .sort button, .kinds span { font: 700 var(--fs-s)/1 var(--face); }
+  .sort button { border: 0; background: none; padding: 6px 8px 5px; cursor: pointer; color: var(--ink); }
+  .sort button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .sort button:focus-visible, .book:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--fs-s); color: var(--ink-2); }
+  .kinds span { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+  .kinds i { width: 10px; height: 10px; display: inline-block; }
+
+  /* the shelf. A photograph of a white steel unit shelf, three boards on thin posts, an X brace across the back.
+     Placed in one SVG at 700 wide. The covers stand in three tiers, on the top board, the middle and the bottom */
+  .stage { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 56px; align-items: start; margin-top: 0; }
+  .unit { position: relative; width: 100%; aspect-ratio: 700 / 920; }
+  .unit svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .tier { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
+  .book { position: relative; flex: none; border: 0; padding: 0; background: none; cursor: pointer; height: 100%;
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 100%; }
+  .book img { display: block; height: 100%; width: auto; max-width: none; background: var(--paper);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.18), 6px 0 8px -4px rgba(0,0,0,.35); }
+  .book .yr { position: absolute; left: 0; top: -24px; padding: 4px 5px 3px; font: 700 var(--fs-s)/1 var(--face); z-index: 2;
+    font-variant-numeric: tabular-nums; background: var(--k); opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; white-space: nowrap; }
+  .book .tab { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--k); }
+  .book:hover, .book:focus-visible { transform: translateY(-8px); }
+  .book:hover .yr, .book:focus-visible .yr, .book[aria-current="true"] .yr, .unit.by-year .yr { opacity: 1; transform: none; }
+  .book[aria-current="true"] { transform: translateY(-14px) rotate(-4deg); z-index: 3; }
+  .book[aria-current="true"] img { box-shadow: 0 0 0 1px var(--ink), 8px 8px 0 var(--k); }
+
+  /* the reading panel */
+  .read { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .shelf-draw .bd { fill: #fff; } .shelf-draw .lip { fill: #fff; } .shelf-draw .ft { fill: #fff; } .shelf-draw .bolt { fill: #fff; }
+  .read figure { margin: 0; }
+  .read figure img { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px var(--rule); }
+  .read figcaption { margin-top: 8px; font-size: var(--fs-s); color: var(--ink-2); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .meta span { padding: 5px 7px 4px; font: 700 var(--fs-s)/1 var(--face); }
+  .kind { background: var(--k); }
+  .year { background: var(--ink); color: var(--paper); font-variant-numeric: tabular-nums; }
+  .read h2 { margin: 18px 0 0; font: 700 var(--fs-l)/1.05 var(--face); letter-spacing: -.035em; text-wrap: balance; }
+  .by { margin: 8px 0 0; font-weight: 700; }
+  .gives { margin: 22px 0 0; max-width: 52ch; }
+  .gives mark { background: var(--k); color: var(--ink); padding: 0 3px; font-weight: 700; }
+  .h { margin: 30px 0 8px; font: 700 var(--fs-s)/1 var(--face); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .used { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .used li { padding: 5px 7px 4px; border: 1px solid var(--ink); font: 700 var(--fs-s)/1 var(--face); }
+  .cite { margin: 0; max-width: 64ch; font-size: var(--fs-s); line-height: 1.6; padding-left: 2em; text-indent: -2em; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .row button, .row a { font: 700 var(--fs-s)/1 var(--face); padding: 7px 9px 6px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; cursor: pointer; }
+  .row button:hover, .row a:hover { background: var(--ink); color: var(--paper); }
+  .nav { display: flex; gap: 6px; margin-top: 34px; }
+  .nav button { font: 700 var(--fs-s)/1 var(--face); padding: 7px 9px 6px; border: 0; background: var(--rule); color: var(--ink); cursor: pointer; }
+  .nav button:hover { background: var(--ink); color: var(--paper); }
+  .note { margin-top: 64px; font-size: var(--fs-s); color: var(--ink-2); max-width: 70ch; }
+
+  @media (max-width: 760px) {
+    header { grid-template-columns: auto 1fr; }
+    .lede { grid-column: 1 / -1; }
+    .read { grid-template-columns: 1fr; gap: 24px; }
+    .read figure { max-width: 160px; }
+  }
+  @media (max-width: 980px) { .stage { grid-template-columns: minmax(0, 560px); gap: 48px; } .read { position: static; } }
+  @media (prefers-reduced-motion: reduce) { .book, .book .yr { transition: none; } }
+  /* the reading panel. The cover first, above the kind and year, then the text, given more room */
+  .wrap { max-width: none; margin: 0; padding-left: 0; }
+  .stage { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 48px; }
+  /* the cover floats at the top left of the panel and the text runs round it, then takes the full width under it */
+  .read { display: block; }
+  .read::after { content: ""; display: block; clear: both; }
+  .read figure { float: left; width: 120px; max-width: 120px; margin: 4px 22px 10px 0; }
+  .read figcaption { display: none; }
+  .read .meta { margin-top: 0; }
+  .read .gives, .read .cite { max-width: 72ch; }
+  .read h2 { max-width: 22ch; }
+</style>
+</head>
+<body>
+
+<main class="wrap">
+
+
+<div class="stage">
+  <div class="unit" id="unit" role="list" aria-label="Shelf of sources">
+    <svg viewBox="0 -220 700 920" aria-hidden="true">
+      <!-- the photograph of the shelf, multiplied into the white paper so its white ground disappears. shelf-photo@3x.png is the
+           700px original enlarged three times and sharpened, so it stays clear on a retina screen -->
+      <image href="../../shelf-photo@3x.png" x="0" y="0" width="700" height="700" style="mix-blend-mode: multiply"/>
+    </svg>
+    <div class="tier"></div><div class="tier"></div><div class="tier"></div>
+  </div>
+
+  <section class="read" id="read" aria-live="polite"></section>
+</div>
+
+</main>
+
+<script>
+(() => {
+// the nine, as cited on the research site. k is the color of what they bring, used for where they sit in the argument
+const C = { verbs: "var(--yellow)", hand: "var(--green)", machine: "var(--lavender)", method: "var(--pink)" };
+const S = [
+  { id: "agre", img: "../../covers/agre-tis.jpg", k: "machine", kind: "Paper", year: 1994, sortName: "Agre",
+    title: "Surveillance and Capture", by: "Philip E. Agre",
+    gives: "How a system <mark>captures</mark> what people do. It writes their actions down as a grammar of steps it can record, so the work bends toward what the grammar can hold.",
+    used: ["04 Certainty and risk"], cap: "The Information Society, a later issue.",
+    cite: "Agre, Philip E. “Surveillance and Capture. Two Models of Privacy.” <i>The Information Society</i> 10, no. 2 (1994): 101–27.",
+    link: "https://doi.org/10.1080/01972243.1994.9960162" },
+  { id: "corner", img: "../../covers/corner.jpg", k: "method", kind: "Book", year: 1996, sortName: "Corner",
+    title: "Taking Measures Across the American Landscape", by: "James Corner and Alex S. MacLean",
+    gives: "Aerial photographs set beside drawings that <mark>measure</mark> the land. Reading a landscape by its measures is a model for reading 581 verbs by where they end.",
+    used: ["Back matter"], cap: "Yale University Press, 1996.",
+    cite: "Corner, James, and Alex S. MacLean. <i>Taking Measures Across the American Landscape</i>. New Haven: Yale University Press, 1996." },
+  { id: "levin", img: "../../covers/levin.jpg", k: "verbs", kind: "Book", year: 1993, sortName: "Levin",
+    title: "English Verb Classes and Alternations", by: "Beth Levin",
+    gives: "Sorts English verbs into classes by how they behave in a sentence. Her <mark>verbs of putting</mark> and verbs of change of state are the two kinds the research keeps returning to.",
+    used: ["04 Certainty and risk"], cap: "University of Chicago Press, 1993.",
+    cite: "Levin, Beth. <i>English Verb Classes and Alternations. A Preliminary Investigation</i>. Chicago: University of Chicago Press, 1993." },
+  { id: "miller", img: "../../covers/miller-cacm.jpg", k: "verbs", kind: "Paper", year: 1995, sortName: "Miller",
+    title: "WordNet", by: "George A. Miller",
+    gives: "The lexical database every one of the <mark>581 P-verbs</mark> comes from. Each verb is placed by its first sense and followed up the hierarchy to its root.",
+    used: ["03 The machine", "Library"], cap: "Communications of the ACM, November 1995.",
+    cite: "Miller, George A. “WordNet. A Lexical Database for English.” <i>Communications of the ACM</i> 38, no. 11 (1995): 39–41.",
+    link: "https://doi.org/10.1145/219717.219748" },
+  { id: "oed", img: "../../covers/oed.jpg", k: "verbs", kind: "Dictionary", year: 1989, sortName: "Oxford",
+    title: "Compute, v.", by: "Oxford English Dictionary",
+    gives: "Compute is com plus <mark>putare</mark>, to reckon, and before that to prune. Cut the com away and what is left is pute, the 582nd P-verb.",
+    used: ["Pute"], cap: "A page of the second edition, 1989.",
+    cite: "<i>Oxford English Dictionary</i>. “Compute, v.” Oxford University Press. https://www.oed.com.",
+    link: "https://www.oed.com" },
+  { id: "pye", img: "../../covers/pye.jpg", k: "hand", kind: "Book", year: 1968, sortName: "Pye",
+    title: "The Nature and Art of Workmanship", by: "David Pye",
+    gives: "The <mark>workmanship of certainty</mark>, where the result is known before you start, and the workmanship of risk, where it is judged along the way. The whole fourth chapter stands on this pair.",
+    used: ["04 Certainty and risk", "Fig. 4.1"], cap: "Cambridge University Press, 1968.",
+    cite: "Pye, David. <i>The Nature and Art of Workmanship</i>. Cambridge: Cambridge University Press, 1968." },
+  { id: "serra", img: "../../covers/serra.jpg", k: "hand", kind: "Drawing", year: 1967, sortName: "Serra",
+    title: "Verb List", by: "Richard Serra",
+    gives: "Two sheets of verbs in pencil, to roll, to crease, to fold. Each one is <mark>an action to make with</mark>. A list of verbs as a way of working, before it is a way of sorting.",
+    used: ["Back matter"], cap: "Graphite on paper, 1967–68. Museum of Modern Art.",
+    cite: "Serra, Richard. <i>Verb List</i>. 1967–68. Graphite on paper. Museum of Modern Art, New York.",
+    link: "https://www.moma.org/collection/works/152793" },
+  { id: "shneiderman", img: "../../covers/shneiderman.png", k: "machine", kind: "Paper", year: 1983, sortName: "Shneiderman",
+    title: "Direct Manipulation", by: "Ben Shneiderman",
+    gives: "Act on the thing you can see, and the computer seems to fade into the background. Point, <mark>press</mark>, drag, the hand's verbs carried onto the screen.",
+    used: ["04 Certainty and risk"], cap: "First page of the article, Computer, August 1983.",
+    cite: "Shneiderman, Ben. “Direct Manipulation. A Step Beyond Programming Languages.” <i>Computer</i> 16, no. 8 (1983): 57–69.",
+    link: "https://doi.org/10.1109/MC.1983.1654471" },
+  { id: "wiki", img: "../../covers/wiki-pe.png", k: "verbs", kind: "Website", year: 2026, sortName: "Wikipedia",
+    title: "Pe and Printing Press", by: "Wikipedia",
+    gives: "Pe, the Semitic letter behind P, first drawn as <mark>a mouth</mark>. And the printing press, where the hand pulled a bar and one page came out.",
+    used: ["01 The mouth", "02 The hand"], cap: "The Phoenician letter pe.",
+    cite: "Wikipedia. “Pe (Semitic Letter)” and “Printing Press.” Accessed October 26, 2026.",
+    link: "https://en.wikipedia.org/wiki/Pe_(Semitic_letter)" },
+];
+
+const read = document.getElementById("read");
+let current = "pye", order = "yr";
+
+// each cover as a button, made once. They are put into the bays by flow()
+const books = {}, RATIO = {};
+S.forEach(s => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "book"; b.dataset.id = s.id; b.setAttribute("role", "listitem");
+  b.style.setProperty("--k", C[s.k]);
+  b.setAttribute("aria-label", `${s.title}, ${s.by}, ${s.year}`);
+  b.innerHTML = `<span class="yr">${s.year}</span><img src="${s.img}" alt=""><span class="tab"></span>`;
+  b.addEventListener("click", () => select(s.id, true));
+  books[s.id] = b;
+});
+const unit = document.getElementById("unit"), tiers = [...unit.querySelectorAll(".tier")];
+const ratioOf = id => { const i = books[id].querySelector("img"); return i.naturalWidth ? i.naturalWidth / i.naturalHeight : .72; };
+
+// three to a board, left to right, top board first. Positions are in the shelf drawing's own units, 700 across
+const FOOT = [28, 314, 590];   // where a cover stands on each board
+function flow() {
+  const u = unit.clientWidth / 700, L = list();
+  tiers.forEach((t, r) => {
+    const ids = L.slice(r * 3, r * 3 + 3).map(x => x.id), room = 528 * u, gap = 16 * u;
+    const sum = ids.reduce((a, id) => a + ratioOf(id), 0);
+    const h = Math.min(196 * u, (room - gap * (ids.length - 1)) / sum);
+    t.style.cssText = `left:${86 * u}px;width:${room}px;top:${(FOOT[r] + 220) * u - h}px;height:${h}px;gap:${gap}px`;
+    ids.forEach(id => t.appendChild(books[id]));
+  });
+}
+
+function select(id, scroll) {
+  current = id; const s = S.find(x => x.id === id), i = list().indexOf(s);
+  Object.values(books).forEach(b => b.setAttribute("aria-current", b.dataset.id === id ? "true" : "false"));
+  read.style.setProperty("--k", C[s.k]);
+  read.innerHTML = `
+    <figure><img src="${s.img}" alt="Cover of ${s.title}"><figcaption>${s.cap}</figcaption></figure>
+    <div>
+      <div class="meta"><span class="kind">${s.kind}</span><span class="year">${s.year}</span></div>
+      <h2>${s.title}</h2>
+      <p class="by">${s.by}</p>
+      <p class="gives">${s.gives}</p>
+      <p class="h">Used in</p>
+      <ul class="used">${s.used.map(u => `<li>${u}</li>`).join("")}</ul>
+      <p class="h">Chicago</p>
+      <p class="cite" id="cite">${s.cite}</p>
+      <div class="row">
+        <button type="button" id="copy">Copy citation</button>
+        ${s.link ? `<a href="${s.link}" target="_blank" rel="noopener">Open source ↗</a>` : ""}
+      </div>
+      <div class="nav">
+        <button type="button" id="prev">← ${list()[(i + S.length - 1) % S.length].sortName}</button>
+        <button type="button" id="next">${list()[(i + 1) % S.length].sortName} →</button>
+      </div>
+    </div>`;
+  document.getElementById("prev").onclick = () => step(-1);
+  document.getElementById("next").onclick = () => step(1);
+  const copy = document.getElementById("copy");
+  copy.onclick = () => {
+    const text = document.getElementById("cite").textContent;
+    const done = () => { copy.textContent = "Copied"; setTimeout(() => copy.textContent = "Copy citation", 1400); };
+    try { navigator.clipboard.writeText(text).then(done, () => selectText()); } catch (e) { selectText(); }
+  };
+  if (scroll && innerWidth < 980) read.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+}
+function selectText() { const r = document.createRange(); r.selectNodeContents(document.getElementById("cite")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+const list = () => order === "az" ? [...S].sort((a, b) => a.sortName.localeCompare(b.sortName)) : [...S].sort((a, b) => a.year - b.year);
+function step(d) { const L = list(), i = L.findIndex(x => x.id === current); select(L[(i + d + L.length) % L.length].id, false); books[current].focus({ preventScroll: true }); }
+
+// re-shelve, each cover sliding from where it stood to its new place, across bays if it has to
+function sort(o) {
+  order = o;
+  const B = Object.values(books), before = new Map(B.map(b => { const r = b.getBoundingClientRect(); return [b, [r.left, r.top]]; }));
+  flow();
+  unit.classList.toggle("by-year", o === "yr");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) B.forEach(b => {
+    const [x, y] = before.get(b), r = b.getBoundingClientRect(), dx = x - r.left, dy = y - r.top;
+    if ((dx || dy) && x) b.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+  });
+  select(current, false);
+}
+document.getElementById("unit").addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); }
+});
+sort("yr"); select("pye", false);
+// the covers decide their own widths once they have loaded, then the bays are filled again
+Promise.all(Object.values(books).map(b => { const i = b.querySelector("img"); return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); })).then(() => { flow(); select(current, false); });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { flow(); select(current, false); }, 120); });
+  if (parent !== window) new ResizeObserver(() => parent.postMessage({ shelfH: document.documentElement.scrollHeight }, "*")).observe(document.body);
+})();
+</script>
+</body>
+</html>
