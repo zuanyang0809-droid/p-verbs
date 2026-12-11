@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P-Verbs, the library</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="site.css?v=86">
+<link rel="stylesheet" href="site.css?v=122">
 <style>
   /* the Library is the P-verb library itself, full screen under the bar. Nothing else on the page */
   html, body { height: 100%; overflow: hidden; }
@@ -38,6 +39,14 @@ try { var PT = { "index.html": "#f65720", "library.html": "#fff001", "pute.html"
   t.addEventListener("click", () => { clearTimeout(shut); open(!bar.classList.contains("open")); });
   bar.addEventListener("mouseleave", () => { clearTimeout(shut); shut = setTimeout(() => open(false), 3000); });
   bar.addEventListener("mouseenter", () => clearTimeout(shut)); })();
+</script>
+<div class="scrollcue libcue" aria-hidden="true"><span>scroll</span><b>&darr;</b></div>
+<script>
+// after 4 s with nothing done, the scroll cue from the opening of the research page comes up. The first scroll puts it away
+(() => { const cue = document.querySelector(".libcue"), f = document.querySelector(".libfull"); let t = setTimeout(() => cue.classList.add("on"), 4000);
+  const go = () => { clearTimeout(t); cue.classList.remove("on"); };
+  const hook = w => ["wheel", "touchmove", "keydown"].forEach(e => w.addEventListener(e, e === "keydown" ? ev => { if (/Arrow|Page|Space| /.test(ev.key)) go(); } : go, { passive: true, once: e !== "keydown" }));
+  hook(window); f.addEventListener("load", () => { try { hook(f.contentWindow); } catch (e) {} }); try { if (f.contentDocument && f.contentDocument.readyState === "complete") hook(f.contentWindow); } catch (e) {} })();
 </script>
 <script src="nav.js?v=3"></script>
 </body>

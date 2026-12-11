@@ -239,8 +239,8 @@ setField($(".fblock.borrowed .frows"), P_VERBS.filter(v => v.b), 11);
 setField($(".fblock.human .frows"), P_VERBS.filter(v => !v.b), 19);
 
 // ---- slide 5, the field is typed out on entering, time-based so it ends on time at any frame rate ----
-const TYPE_MS = 7300;                       // the whole field, start to finish
-const TYPE_SLOW = { chars: 26, ms: 90 };    // the first words, at a pace you could hear
+const TYPE_MS = 3200;                       // the whole field, start to finish. Quick, so a reader scrolling by sees it whole
+const TYPE_SLOW = { chars: 8, ms: 55 };     // the first word, at a pace you could hear
 const TYPE_TAPER = .7;                      // how much faster the last character is than the first, 0 is even
 const MARKS = { rowShare: .5, minGap: 36 };   // share of rows that get marks, narrowest gap that can hold one
 const s5 = $(".s5"), field = $(".s5 .field");

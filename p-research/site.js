@@ -48,7 +48,12 @@ const seen = new IntersectionObserver(entries => entries.forEach(e => {
   const slide = e.target.querySelector(".slide"), on = slide.classList.contains("active");
   if (e.isIntersecting && !on) enter(slide); else if (!e.isIntersecting && on) leave(slide);
 }), { threshold: .45 });
-figs.forEach(f => seen.observe(f));
+// the field of 581 is tall, so it starts as soon as its top is well in view, before a reader can scroll past it
+const seenEarly = new IntersectionObserver(entries => entries.forEach(e => {
+  const slide = e.target.querySelector(".slide"), on = slide.classList.contains("active");
+  if (e.isIntersecting && !on) enter(slide); else if (!e.isIntersecting && on) leave(slide);
+}), { threshold: .12 });
+figs.forEach(f => (f.querySelector(".s-field") ? seenEarly : seen).observe(f));
 document.querySelectorAll(".fig.steps").forEach(f => f.addEventListener("click", () => {
   const slide = f.querySelector(".slide");
   if (slide.finishEntrance?.()) return;

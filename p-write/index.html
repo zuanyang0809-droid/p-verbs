@@ -1,0 +1,319 @@
+<title>p-write</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: one screen, a brush P on the left, the hand writes after it, the reading lands bottom left */
+:root{
+  --white:#ffffff; --black:#000000; --grey:#a4a8ab; --orange:#f65720;
+  --blue:#1e1cbd; --pink:#ffb1f4;
+  --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  color-scheme: light;
+}
+html,body{height:100%;margin:0;background:var(--white);color:var(--black);font-family:var(--font);overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Crect x=%2215%22 y=%2212%22 width=%2212%22 height=%2218%22 rx=%221%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%221.5%22/%3E%3Crect x=%2218%22 y=%227%22 width=%226%22 height=%225%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%221.5%22/%3E%3Crect x=%2213%22 y=%228%22 width=%225%22 height=%223%22 fill=%22%23ffb1f4%22 stroke=%22%23fff%22 stroke-width=%221%22/%3E%3Crect x=%2215%22 y=%2217%22 width=%2212%22 height=%225%22 fill=%22%23ffb1f4%22/%3E%3C/svg%3E") 4 9, crosshair;display:block}
+#c.spray{cursor:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2211.5%22 cy=%229.5%22 r=%221.1%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%229%22 cy=%229%22 r=%221.6%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%226%22 cy=%227%22 r=%221.3%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%226%22 cy=%2211%22 r=%221.3%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%223%22 cy=%225%22 r=%221.1%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%223%22 cy=%229%22 r=%221.4%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%223%22 cy=%2213%22 r=%221.1%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%221%22 cy=%227%22 r=%220.9%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%221%22 cy=%2211%22 r=%220.9%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%228%22 cy=%225%22 r=%220.9%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%228%22 cy=%2213%22 r=%220.9%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%224%22 cy=%222.5%22 r=%220.8%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Ccircle cx=%224%22 cy=%2215.5%22 r=%220.8%22 fill=%22%23ffb1f4%22 stroke=%22%231e1cbd%22 stroke-width=%22.4%22/%3E%3Crect x=%2215%22 y=%2212%22 width=%2212%22 height=%2218%22 rx=%221%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%221.5%22/%3E%3Crect x=%2218%22 y=%227%22 width=%226%22 height=%225%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%221.5%22/%3E%3Crect x=%2213%22 y=%228%22 width=%225%22 height=%223%22 fill=%22%23ffb1f4%22 stroke=%22%23fff%22 stroke-width=%221%22/%3E%3Crect x=%2215%22 y=%2217%22 width=%2212%22 height=%225%22 fill=%22%23ffb1f4%22/%3E%3C/svg%3E") 4 9, crosshair}
+.top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:0;right:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:13px;line-height:1.35;pointer-events:none}
+.top b{font-weight:700}
+.top .hint{color:var(--grey);max-width:30ch}
+.top .right{display:flex;gap:12px;align-items:center}
+#status{color:var(--black)}
+#status::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;background:var(--orange);vertical-align:0}
+#status.user::before{background:var(--blue)}
+#status.done::before{background:var(--black)}
+button{pointer-events:auto;font:inherit;color:var(--black);background:var(--white);border:1px solid var(--black);border-radius:0;padding:5px 10px;cursor:pointer}
+button:hover{background:var(--black);color:var(--white)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.result{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;pointer-events:none}
+.result[hidden]{display:none}
+.main{min-width:0}
+#verb{font-size:clamp(44px,8.5vw,128px);line-height:.92;letter-spacing:-.035em;color:var(--grey);transition:color .25s}
+#verb.final{color:var(--black)}
+#def{font-size:14px;line-height:1.4;color:var(--black);max-width:46ch;margin-top:10px;min-height:1.4em}
+#alts{list-style:none;margin:0;padding:0;font-size:13px;display:grid;grid-template-columns:auto 120px;gap:5px 10px;align-items:center}
+#alts .lab{grid-column:1 / -1;color:var(--grey)}
+#alts i{display:block;height:7px;background:var(--orange)}
+@media (max-width:560px){ #alts{grid-template-columns:auto 80px} .top .hint{display:none} }
+</style>
+
+<canvas id="c" aria-label="drawing surface, draw after the p"></canvas>
+<div class="result" hidden>
+  <div class="main"><div id="verb">p</div><div id="def"></div></div>
+</div>
+
+<script>
+const V = [["pace","walk with slow or fast paces"],["pacify","cause to be more favorably inclined; gain the good will of"],["pack","arrange in a container"],["package","put into a box"],["pad","add details to"],["paddle","propel with a paddle"],["padlock","fasten with a padlock"],["paganise","make pagan in character"],["paganize","make pagan in character"],["page","contact, as with a pager or by calling somebody's name over a P.A. system"],["pain","cause bodily suffering to and make sick or indisposed"],["paint","make a painting"],["pair","form a pair or pairs"],["pal","become friends; act friendly towards"],["palatalise","pronounce a consonant with the tongue against the palate"],["palatalize","pronounce a consonant with the tongue against the palate"],["palaver","speak (about unimportant matters) rapidly and incessantly"],["pale","turn pale, as if in fear"],["palisade","surround with a wall in order to fortify"],["pall","become less interesting or attractive"],["palliate","lessen or to try to lessen the seriousness or extent of"],["palm","touch, lift, or hold with the hands"],["palpate","examine (a body part) by palpation"],["palpebrate","wink or blink, especially repeatedly"],["palpitate","cause to throb or beat rapidly"],["palsy","affect with palsy"],["palter","be deliberately ambiguous or unclear in order to mislead or withhold information"],["pamper","treat with excessive indulgence"],["pan","make a sweeping movement"],["pander","yield (to); give satisfaction to"],["panel","decorate with panels"],["panhandle","beg by accosting people in the street and asking for money"],["panic","be overcome by a sudden fear"],["pant","breathe noisily, as when one is exhausted"],["pantomime","act out without words but with gestures and bodily movements only"],["paper","cover with paper"],["par","make a score (on a hole) equal to par"],["parachute","jump from an airplane and descend with a parachute"],["parade","walk ostentatiously"],["paragraph","divide into paragraphs, as of text"],["parallel","be parallel to"],["paralyse","make powerless and unable to function"],["paralyze","make powerless and unable to function"],["paraphrase","express the same message in different words"],["parboil","cook (vegetables) briefly"],["parcel","divide into parts"],["parch","cause to wither or parch from exposure to heat"],["pardon","accept an excuse for"],["pare","decrease gradually or bit by bit"],["parent","bring up"],["parget","apply ornamental plaster to"],["park","place temporarily"],["parlay","stake winnings from one bet on a subsequent wager"],["parley","discuss, as between enemies"],["parody","make a spoof of or make fun of"],["parole","release a criminal from detention and place him on parole"],["parrot","repeat mindlessly"],["parry","impede the movement of (an opponent or a ball)"],["parse","analyze syntactically by assigning a constituent structure to (a sentence)"],["part","go one's own way; move apart"],["partake","have some of the qualities or attributes of something"],["participate","share in something"],["particularise","be specific about"],["particularize","be specific about"],["partition","divide into parts, pieces, or sections"],["partner","provide with a partner"],["party","have or participate in a party"],["pass","go across or through"],["paste","join or attach with or as if with glue"],["pasteurise","heat food in order to kill harmful microorganisms"],["pasteurize","heat food in order to kill harmful microorganisms"],["pasture","let feed in a field or pasture or meadow"],["pat","pat or squeeze fondly or playfully, especially under the chin"],["patch","to join or unite the pieces of"],["patent","obtain a patent for"],["patinate","coat with a patina"],["patinise","coat with a patina"],["patinize","coat with a patina"],["patrol","maintain the security of by carrying out a patrol"],["patronage","support by being a patron of"],["patronise","do one's shopping at; do business with; be a customer or client of"],["patronize","assume sponsorship of"],["patter","rain gently"],["pattern","plan or create according to a model or models"],["pauperise","reduce to beggary"],["pauperize","reduce to beggary"],["pause","interrupt temporarily an activity before continuing"],["pave","cover with a material such as stone or concrete to make suitable for vehicle traffic"],["paw","scrape with the paws"],["pawn","leave as a guarantee in return for money"],["pay","give money, usually in exchange for goods or services"],["peach","divulge confidential information or secrets"],["peak","to reach the highest point; attain maximum intensity, activity"],["peal","ring recurrently"],["pearl","gather pearls, from oysters in the ocean"],["peck","hit lightly with a picking motion"],["peculate","appropriate (as property entrusted to one's care) fraudulently to one's own use"],["pedal","ride a bicycle"],["peddle","sell or offer for sale from place to place"],["pedicure","care for one's feet by cutting and shaping the nails, etc."],["pee","eliminate urine"],["peek","throw a glance at; take a brief look at"],["peel","strip the skin off"],["peep","look furtively"],["peer","look searchingly"],["peeve","cause to be annoyed, irritated, or resentful"],["peg","succeed in obtaining a position"],["pelt","cast, hurl, or throw repeatedly with some missile"],["pen","produce a literary work"],["penalise","impose a penalty on; inflict punishment on"],["penalize","impose a penalty on; inflict punishment on"],["pencil","write, draw, or trace with a pencil"],["penetrate","pass into or through, often by overcoming resistance"],["pension","grant a pension to"],["people","fill with people"],["pepper","add pepper to"],["peptise","disperse in a medium into a colloidal state"],["peptize","disperse in a medium into a colloidal state"],["perambulate","make an official inspection on foot of (the bounds of a property)"],["perceive","to become aware of through the senses"],["perch","sit, as on a branch"],["percolate","permeate or penetrate gradually"],["percuss","strike or tap firmly"],["peregrinate","travel around, through, or over, especially on foot"],["perennate","survive from season to season, of plants"],["perfect","make perfect or complete"],["perforate","make a hole into or between, as for ease of separation"],["perform","carry out or perform an action"],["perfume","fill or impregnate with an odor"],["perfuse","force a fluid through (a body part or tissue)"],["peril","pose a threat to; present a danger to"],["perish","pass from physical life and lose all bodily attributes and functions necessary to sustain life"],["perjure","knowingly tell an untruth in a legal court and render oneself guilty of perjury"],["perk","gain or regain energy"],["perm","give a permanent wave to"],["permeate","spread or diffuse through"],["permit","consent to, give permission"],["permute","change the order or arrangement of"],["perorate","conclude a speech with a formal recapitulation"],["peroxide","bleach with peroxide"],["perpetrate","perform an act, usually with a negative connotation"],["perpetuate","cause to continue or prevail"],["perplex","be a mystery or bewildering to"],["persecute","cause to suffer"],["perseverate","psychology: repeat a response after the cessation of the original stimulus"],["persevere","be persistent, refuse to stop"],["persist","continue to exist"],["personalise","make personal or more personal"],["personalize","make personal or more personal"],["personate","pretend to be someone you are not; sometimes with fraudulent intentions"],["personify","invest with or as with a body; give body to"],["perspire","excrete perspiration through the pores in the skin"],["persuade","win approval or support for"],["pertain","be relevant to"],["perturb","disturb in mind or make uneasy or cause to be worried or alarmed"],["peruse","examine or consider with attention and in detail"],["pervade","spread or diffuse through"],["pervaporate","evaporate through a semipermeable membrane"],["pervert","corrupt morally or by intemperance or sensuality"],["pester","annoy persistently"],["pestle","grind, mash or pulverize in a mortar"],["pet","stroke or caress gently"],["petition","write a petition for something to somebody; request formally and in writing"],["petrify","cause to become stonelike or stiff or dazed and stunned"],["pettifog","argue over petty things"],["phase","arrange in phases or stages"],["philander","have amorous affairs; of men"],["philosophise","reason philosophically"],["philosophize","reason philosophically"],["phlebotomise","draw blood"],["phlebotomize","draw blood"],["phonate","utter speech sounds"],["phone","get or try to get into communication (with someone) by telephone"],["phosphoresce","to exhibit phosphorescence"],["photocopy","reproduce by xerography"],["photograph","record on photographic film"],["photosensitise","make (an organism or substance) sensitive to the influence of radiant energy and especially light"],["photosensitize","make (an organism or substance) sensitive to the influence of radiant energy and especially light"],["photostat","make a copy by means of a Photostat device"],["phrase","put into words or an expression"],["pick","select carefully from a group"],["picket","serve as pickets or post pickets"],["pickle","preserve in a pickling liquid"],["picnic","eat alfresco, in the open air"],["picture","imagine; conceive of; see in one's mind"],["piddle","waste time; spend one's time idly or inefficiently"],["piece","to join or unite the pieces of"],["pierce","cut or make a way through"],["piffle","speak (about unimportant matters) rapidly and incessantly"],["pig","live like a pig, in squalor"],["pigeonhole","place into a small compartment"],["piggyback","ride on someone's shoulders or back"],["pigment","acquire pigment; become colored or imbued"],["pile","arrange in stacks"],["pilfer","make off with belongings of others"],["pillage","steal goods; take as spoils"],["pillory","expose to ridicule or public scorn"],["pillow","rest on or as if on a pillow"],["pilot","operate an airplane"],["pimp","arrange for sexual partners for others"],["pin","to hold fast or prevent from moving"],["pinch","squeeze tightly between the fingers"],["pine","have a desire for something or someone who is not present"],["ping","hit with a pinging noise"],["pinion","bind the arms of"],["pink","make light, repeated taps on a surface"],["pinkify","make pink"],["pinnacle","surmount with a pinnacle"],["pinpoint","locate exactly"],["pioneer","open up an area or prepare a way"],["pip","kill by firing a missile"],["pipe","utter a shrill cry"],["pique","cause to feel resentment or indignation"],["pirate","copy illegally; of published material"],["pirouette","do a pirouette, usually as part of a dance"],["piss","eliminate urine"],["pit","set into opposition or rivalry"],["pitch","throw or toss with a light motion"],["pitchfork","lift with a pitchfork"],["pith","remove the pith from (a plant)"],["pity","share the suffering of"],["pivot","turn on a pivot"],["placard","post in a public place"],["placate","cause to be more favorably inclined; gain the good will of"],["place","put into a certain place or abstract location"],["plagiarise","take without referencing from someone else's writing or speech; of intellectual property"],["plagiarize","take without referencing from someone else's writing or speech; of intellectual property"],["plague","cause to suffer a blight"],["plain","express complaints, discontent, displeasure, or unhappiness"],["plait","make by braiding or interlacing"],["plan","have the will and intention to carry out some action"],["plane","cut or remove with or as if with a plane"],["plank","cover with planks"],["plant","put or set (seeds, seedlings, or plants) into the ground"],["plash","interlace the shoots of"],["plaster","apply a heavy coat to"],["plasticise","become plastic, as by having a plasticizer added"],["plasticize","become plastic, as by having a plasticizer added"],["plastinate","preserve (tissue) with plastics, as for teaching and research purposes"],["plat","make a plat of"],["plate","coat with a layer of metal"],["platinize","coat with metallic platinum"],["platitudinize","utter platitudes"],["play","participate in games or sport"],["playact","perform on a stage or theater"],["pleach","form or weave into a braid or braids"],["plead","appeal or request earnestly"],["please","give pleasure to or be pleasing to"],["pleat","pleat or gather into a ruffle"],["pledge","promise solemnly and formally"],["plicate","fold into pleats,"],["plight","give to in marriage"],["plod","walk heavily and firmly, as when weary, or through mud"],["plonk","set (something or oneself) down with or as if with a noise"],["plop","drop something with a plopping sound"],["plot","plan secretly, usually something illegal"],["plough","move in a way resembling that of a plow cutting into or going through the soil"],["plow","to break and turn over earth especially with a plow"],["pluck","pull or pull out sharply"],["plug","fill or close tightly with or as if with a plug"],["plumb","measure the depth of something"],["plume","rip off; ask an unreasonable price"],["plummet","drop sharply"],["plump","drop sharply"],["plunder","take illegally; of intellectual property"],["plunge","thrust or throw into"],["plunk","make or move along with a sound as of a horse's hooves striking the ground"],["pluralise","mark with a grammatical morpheme that indicates plural"],["pluralize","mark with a grammatical morpheme that indicates plural"],["ply","give what is desired or needed, especially support, food or sustenance"],["poach","hunt illegally"],["pock","mark with a scar"],["pocket","put in one's pocket"],["pockmark","mark with or as if with pockmarks"],["pod","take something out of its shell or pod"],["poetise","compose verses or put into verse"],["poetize","compose verses or put into verse"],["point","indicate a place, direction, person, or thing; either spatially or figuratively"],["poise","be motionless, in suspension"],["poison","spoil as if by poison"],["poke","poke or thrust abruptly"],["polarise","cause to vibrate in a definite pattern"],["polarize","cause to vibrate in a definite pattern"],["pole","propel with a pole"],["poleax","fell with or as if with a poleax"],["poleaxe","fell with or as if with a poleax"],["polemicise","engage in a controversy"],["polemicize","engage in a controversy"],["polemise","engage in a controversy"],["polemize","engage in a controversy"],["police","maintain the security of by carrying out a patrol"],["polish","make (a surface) shine"],["politicise","give a political character to"],["politicize","give a political character to"],["politick","engage in political activities"],["polka","dance a polka"],["poll","get the opinions (of people) by asking specific questions"],["pollard","convert into a pollard"],["pollenate","fertilize by transfering pollen"],["pollinate","fertilize by transfering pollen"],["pollute","make impure"],["polychrome","color with many colors; make polychrome"],["polychromise","color with many colors; make polychrome"],["polychromize","color with many colors; make polychrome"],["polymerise","cause (a compound) to polymerize"],["polymerize","cause (a compound) to polymerize"],["pomade","apply pomade to (hair)"],["pommel","strike, usually with the fist"],["pompadour","style women's hair in a pompadour"],["ponder","reflect deeply on a subject"],["poniard","stab with a poniard"],["pontificate","administer a pontifical office"],["pooch","round one's lips as if intending to kiss"],["pool","combine into a common fund"],["pop","bulge outward"],["popularise","cater to popular taste to make popular and present to the general public; bring into general or common use"],["popularize","cater to popular taste to make popular and present to the general public; bring into general or common use"],["populate","inhabit or live in; be an inhabitant of"],["porcelainize","coat with porcelain or a porcelain-like surface"],["pore","direct one's attention on something"],["port","put or turn on the left side, of a ship"],["portend","indicate by signs"],["porter","carry luggage or supplies"],["portion","give out"],["portray","portray in words"],["pose","introduce"],["posit","put (something somewhere) firmly"],["position","cause to be in an appropriate place, state, or relation"],["possess","have as an attribute, knowledge, or skill"],["post","affix in a public place or for public notice"],["postdate","be later in time"],["postmark","stamp with a postmark to indicate date and time of mailing"],["postpone","hold back to a later time"],["postpose","place after another constituent in the sentence"],["postulate","maintain or assert"],["posture","behave affectedly or unnaturally in order to impress others"],["pot","plant in a pot"],["potentiate","increase the effect of or act synergistically with (a drug or a physiological or biochemical phenomenon)"],["pother","make upset or troubled"],["potter","do random, unplanned work or activities or spend time idly"],["pouch","put into a small bag"],["poultice","dress by covering with a therapeutic substance"],["pounce","move down on as if in an attack"],["pound","hit hard with the hand, fist, or some heavy instrument"],["pour","cause to run"],["pout","be in a huff and display one's displeasure"],["powder","make into a powder by breaking up or cause to become dust"],["powderise","become powder or dust"],["powderize","become powder or dust"],["power","supply the force or power for the functioning of"],["powerwash","wash before painting to remove old paint and mildew"],["powwow","hold a powwow, talk, conference or meeting"],["practice","carry out or practice; as of jobs and professions"],["practise","engage in a rehearsal (of)"],["praise","express approval of"],["prance","to walk with a lofty proud gait, often in an attempt to impress others"],["prang","crash"],["prank","dress or decorate showily or gaudily"],["prate","speak (about unimportant matters) rapidly and incessantly"],["prattle","speak (about unimportant matters) rapidly and incessantly"],["prawn","fish for prawns"],["pray","address a deity, a prophet, a saint or an object of worship; say a prayer"],["preach","deliver a sermon"],["preachify","speak as if delivering a sermon; express moral judgements"],["preamble","make a preliminary introduction, usually to a formal document"],["prearrange","arrange beforehand"],["preassemble","to manufacture sections of (a building), especially in a factory, so that they can be easily transported to and rapidly assembled on a building site of buildings"],["precede","be earlier in time; go back further"],["precess","move in a gyrating fashion"],["precipitate","bring about abruptly"],["precis","make a summary (of)"],["preclude","keep from happening or arising; make impossible"],["preconceive","conceive beforehand"],["precondition","put into the required condition beforehand"],["precook","cook beforehand so that the actual preparation won't take long"],["predate","be earlier in time; go back further"],["predecease","die before; die earlier than"],["predestinate","foreordain by divine will or decree"],["predestine","decree or determine beforehand"],["predetermine","determine beforehand"],["predicate","make the (grammatical) predicate in a proposition"],["predict","make a prediction about; tell in advance"],["predigest","digest (food) beforehand"],["predispose","make susceptible"],["predominate","be larger in number, quantity, power, status or importance"],["preempt","acquire for oneself before others can do so"],["preen","clean with one's bill"],["preexist","exist beforehand or prior to a certain point in time"],["prefabricate","to manufacture sections of (a building), especially in a factory, so that they can be easily transported to and rapidly assembled on a building site of buildings"],["preface","furnish with a preface or introduction"],["prefer","like better; value more highly"],["prefigure","imagine or consider beforehand"],["prefix","attach a prefix to"],["preform","form into a shape resembling the final, desired one"],["preheat","heat beforehand"],["prehend","take hold of; grab"],["preisolate","isolate beforehand"],["prejudge","judge beforehand, especially without sufficient evidence"],["prejudice","disadvantage by prejudice"],["prelude","serve as a prelude or opening to"],["premeditate","consider, ponder, or plan (an action) beforehand"],["premier","be performed for the first time"],["premiere","be performed for the first time"],["premise","set forth beforehand, often as an explanation"],["premiss","take something as preexisting and given"],["preoccupy","engage or engross the interest or attention of beforehand or occupy urgently or obsessively"],["preordain","foreordain or determine beforehand"],["prepare","make ready or suitable or equip in advance for a particular purpose or for some use, event, etc"],["prepay","pay for something before receiving it"],["preponderate","weigh more heavily"],["prepose","place before another constituent in the sentence"],["prepossess","possess beforehand"],["prerecord","record before presentation, as of a broadcast"],["presage","indicate by signs"],["prescribe","issue commands or orders for"],["present","give an exhibition of to an interested audience"],["preserve","keep or maintain in unaltered condition; cause to remain or last"],["preside","act as president"],["press","exert pressure or force to or upon"],["pressure","to cause to do through pressure or necessity, by physical, moral or intellectual means :"],["pressurise","increase the pressure on a gas or liquid"],["pressurize","increase the pressure on a gas or liquid"],["presume","take to be the case or to be true; accept without verification or proof"],["presuppose","take for granted or as a given; suppose beforehand"],["pretend","make believe with the intent to deceive"],["pretermit","disregard intentionally or let pass"],["prettify","make more beautiful"],["prevail","be larger in number, quantity, power, status or importance"],["prevaricate","be deliberately ambiguous or unclear in order to mislead or withhold information"],["prevent","keep from happening or arising; make impossible"],["preview","watch (a movie or play) before it is released to the general public"],["previse","warn in advance or beforehand; give an early warning"],["prey","profit from in an exploitatory manner"],["price","determine the price of"],["prick","make a small hole into, as with a needle or a thorn"],["prickle","cause a prickling sensation"],["pride","be proud of"],["prim","assume a prim appearance"],["prime","insert a primer into (a gun, mine, or charge) preparatory to detonation or firing"],["primp","dress or groom with elaborate care"],["prink","dress very carefully and in a finicky manner"],["print","put into print"],["prioritise","assign a priority to"],["prioritize","assign a priority to"],["prise","to move or force, especially in an effort to get something open; :"],["privatise","change from governmental to private control or ownership"],["privatize","change from governmental to private control or ownership"],["privilege","bestow a privilege upon"],["prize","hold dear"],["prizefight","box for a prize or money"],["probate","put a convicted person on probation by suspending his sentence"],["probe","question or examine thoroughly and closely"],["proceed","continue talking;  he continued,"],["process","subject to a process or treatment, with the aim of readying for some purpose, improving, or remedying a condition"],["proclaim","declare formally; declare someone to be something; of titles"],["procrastinate","postpone doing what one should be doing"],["procreate","have offspring or produce more individuals of a given animal or plant"],["proctor","watch over (students taking an exam, to prevent cheating)"],["procure","get by special effort"],["prod","to push against gently"],["produce","bring forth or yield"],["profane","corrupt morally or by intemperance or sensuality"],["profess","practice as a profession, teach, or claim to be knowledgeable about"],["professionalise","become professional or proceed in a professional manner or in an activity for pay or as a means of livelihood"],["professionalize","become professional or proceed in a professional manner or in an activity for pay or as a means of livelihood"],["proffer","present for acceptance or rejection"],["profile","write about"],["profit","derive a benefit from"],["profiteer","make an unreasonable profit, as on the sale of difficult to obtain goods"],["prognosticate","make a prediction about; tell in advance"],["program","arrange a program of or for"],["programme","write a computer program"],["progress","develop in a positive way"],["prohibit","command against"],["project","communicate vividly"],["prolapse","slip or fall out of place, as of body parts"],["proliferate","grow rapidly"],["prologise","write or speak a prologue"],["prologize","write or speak a prologue"],["prologuize","write or speak a prologue"],["prolong","lengthen in time; cause to be or last longer"],["promenade","march in a procession"],["promise","make a promise or commitment"],["promote","contribute to the progress or growth of"],["prompt","give an incentive for action"],["promulgate","state or announce"],["pronate","turn the forearm or the hand so that the palm is directed downwards"],["pronk","jump straight up"],["pronounce","speak, pronounce, or utter in a certain way"],["proof","make or take a proof of, such as a photographic negative, an etching, or typeset"],["proofread","read for errors"],["prop","support by placing against something solid or rigid"],["propagandise","subject to propaganda"],["propagandize","subject to propaganda"],["propagate","transmit from one generation to the next"],["propel","cause to move forward with force"],["prophesy","predict or reveal through, or as if through, divine inspiration"],["propitiate","make peace with"],["proportion","give pleasant proportions to"],["propose","make a proposal, declare a plan for something"],["proposition","suggest sex to"],["propound","put forward, as of an idea"],["prorate","make a proportional settlement or distribution"],["prorogue","hold back to a later time"],["proscribe","command against"],["prosecute","conduct a prosecution in a court of law"],["proselytise","convert to another faith or religion"],["proselytize","convert to another faith or religion"],["prospect","search for something desirable"],["prosper","make steady progress; be at the high point in one's career or reach a high point in historical significance or importance"],["prostitute","sell one's body; exchange sex for money"],["prostrate","get into a prostrate position, as in submission"],["protect","shield from danger, injury, destruction, or damage"],["protest","utter words of protest"],["protract","lengthen in time; cause to be or last longer"],["protrude","extend out or project in space"],["protuberate","cause to bulge out or project"],["prove","be shown or be found to be"],["provide","give something useful or necessary to"],["provision","supply with provisions"],["provoke","call forth (emotions, feelings, and responses)"],["prowl","move about in or as if in a predatory manner"],["prune","cultivate, tend, and cut back the growth of"],["pry","to move or force, especially in an effort to get something open; :"],["psalm","sing or celebrate in psalms"],["psychoanalyse","subject to psychoanalytic treatment"],["psychoanalyze","subject to psychoanalytic treatment"],["ptyalise","expel or eject (saliva or phlegm or sputum) from the mouth"],["ptyalize","expel or eject (saliva or phlegm or sputum) from the mouth"],["publicise","call attention to"],["publicize","make public"],["publish","put into print"],["pucker","to gather something into small wrinkles or folds"],["puddle","wade or dabble in a puddle"],["puff","smoke and exhale strongly"],["puke","eject the contents of the stomach through the mouth"],["pule","cry weakly or softly"],["pull","cause to move by pulling"],["pullulate","be teeming, be abuzz"],["pulp","remove the pulp from, as from a fruit"],["pulsate","expand and contract rhythmically; beat rhythmically"],["pulse","expand and contract rhythmically; beat rhythmically"],["pulverise","destroy completely"],["pulverize","make into a powder by breaking up or cause to become dust"],["pumice","rub with pumice, in order to clean or to smoothen"],["pummel","strike, usually with the fist"],["pump","operate like a pump; move up and down, like a handle or a pedal"],["pun","make a play on words"],["punch","deliver a quick blow to"],["punctuate","insert punctuation marks into"],["puncture","pierce with a pointed object; make a hole into"],["punish","impose a penalty on; inflict punishment on"],["punt","kick the ball"],["pup","birth"],["pupate","develop into a pupa"],["purchase","obtain by purchase; acquire by means of a financial transaction"],["puree","rub through a strainer or process in an electric blender"],["purge","oust politically"],["purify","remove impurities from, increase the concentration of, and separate through the process of distillation"],["purl","flow in a circular current, of liquids"],["purloin","make off with belongings of others"],["purple","become purple"],["purport","have the often specious appearance of being, intending, or claiming"],["purpose","propose or intend"],["purpurate","color purple"],["purr","make a soft swishing sound"],["purse","contract one's lips into a rounded shape"],["pursue","carry out or participate in an activity; be involved in"],["purvey","supply with provisions"],["push","move with force,"],["pussyfoot","to go stealthily or furtively"],["put","put into a certain place or abstract location"],["putrefy","become putrid; decay with an offensive smell"],["putt","strike (a golf ball) lightly, with a putter"],["putter","work lightly"],["putty","apply putty in order to fix or fill"],["puzzle","be a mystery or bewildering to"],["pyramid","enlarge one's holdings on an exchange on a continued rise by using paper profits as margin to buy additional amounts"],["paginate","number the pages of a book or manuscript"],["parallelize","place parallel to one another"],["podcast","distribute (multimedia files) over the internet for playback on a mobile device or a personal computer"]];
+const COL = {white:'#ffffff',black:'#000000',grey:'#a4a8ab',orange:'#f65720',green:'#59dc12',blue:'#1e1cbd',lilac:'#a2b0f3',pink:'#ffb1f4',yellow:'#fff001'};
+/* body and rim pairs from the palette, a new pair every round */
+const COMBOS=[['#f65720','#1e1cbd'],['#ffb1f4','#1e1cbd'],['#59dc12','#1e1cbd'],['#fff001','#f65720'],['#a2b0f3','#1e1cbd'],['#1e1cbd','#ffb1f4'],['#ffb1f4','#59dc12'],['#fff001','#1e1cbd'],['#59dc12','#f65720'],['#f65720','#fff001']];
+let INK={body:COMBOS[0][0],rim:COMBOS[0][1]},comboI=0;
+function nextCombo(){comboI=(comboI+1+Math.floor(Math.random()*(COMBOS.length-1)))%COMBOS.length;INK={body:COMBOS[comboI][0],rim:COMBOS[comboI][1]};dirty=true;}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+function hh(a,b=0){let x=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263))|0;x=Math.imul(x^(x>>>13),1274126177);return ((x^(x>>>16))>>>0)/4294967296;}
+
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+const ink=document.createElement('canvas'), ig=ink.getContext('2d');
+const glow=document.createElement('canvas'), gg=glow.getContext('2d');
+const elVerb=document.getElementById('verb'), elDef=document.getElementById('def'), elAlts=null;
+
+let availW=3,W,H,DPR,Hc,c,cols,rows,baseY,capY,pX,textX,frameTop,frameH,fontPx;
+let stamps=[],decos=[],dirty=true,strokes=[],seq=0;
+let state='auto',auto=null,cur=null,dissolve=null,match=null,holdT=0,resolveT=0,lastLive=0;
+
+/* ---------- templates: each verb's tail set in arial, read as a 48 x 16 field ---------- */
+const OFF_H=48, HC_OFF=OFF_H/1.45, FONT_OFF=HC_OFF/0.716, BASE_OFF=1.15*HC_OFF, GW=48, GH=16;
+const tc=document.createElement('canvas'); tc.width=640; tc.height=OFF_H; const tg=tc.getContext('2d',{willReadFrequently:true});
+const sc=document.createElement('canvas'); sc.width=GW; sc.height=GH; const sg=sc.getContext('2d',{willReadFrequently:true});
+function blur(a){const b=new Float32Array(a.length);for(let p=0;p<2;p++){const src=p?b.slice():a;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let s=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=GW||Y>=GH)continue;s+=src[Y*GW+X];n++;}b[y*GW+x]=s/n;}}return b;}
+function grid(sx,sy,sw,sh){sg.clearRect(0,0,GW,GH);sg.imageSmoothingQuality='high';sg.drawImage(tc,sx,sy,Math.max(1,sw),Math.max(1,sh),0,0,GW,GH);const d=sg.getImageData(0,0,GW,GH).data;const a=new Float32Array(GW*GH);let m=0;for(let i=0;i<a.length;i++){a[i]=d[i*4+3]/255;}const b=blur(a);for(const v of b)if(v>m)m=v;if(m>0)for(let i=0;i<b.length;i++)b[i]/=m;return b;}
+function inkBox(){const d=tg.getImageData(0,0,640,OFF_H).data;let L=640,R=-1,Tp=OFF_H,B=-1;
+  for(let y=0;y<OFF_H;y++)for(let x=0;x<640;x++)if(d[(y*640+x)*4+3]>60){if(x<L)L=x;if(x>R)R=x;if(y<Tp)Tp=y;if(y>B)B=y;}
+  return R<L?null:{L,R,T:Tp,B,w:R-L+1,h:B-Tp+1};}
+function feats(box){return {fr:grid(box.L,0,box.w,OFF_H),bx:grid(box.L,box.T,box.w,box.h),width:box.w/HC_OFF,aspect:box.w/box.h};}
+let T=[];
+function buildTemplates(){
+  T=V.map(([w,def])=>{
+    const tail=w.slice(1);
+    tg.clearRect(0,0,640,OFF_H); tg.font=`${FONT_OFF}px Arial, Helvetica, sans-serif`; tg.fillStyle='#000'; tg.fillText(tail,4,BASE_OFF);
+    const box=inkBox()||{L:4,R:8,T:10,B:30,w:5,h:21};
+    return {w,def:(def||'').split(';')[0].trim(),tail,l:box.L-4,r:box.R-4+1,...feats(box)};
+  });
+}
+/* elastic comparison of two fields column by column, so letters can be wider or narrower than arial */
+const DTW_BAND=9, Dm=new Float32Array((GW+1)*(GW+1));
+function dtw(A,B){
+  Dm.fill(1e9);Dm[0]=0;const N=GW+1;
+  for(let i=1;i<=GW;i++){const j0=Math.max(1,i-DTW_BAND),j1=Math.min(GW,i+DTW_BAND);
+    for(let j=j0;j<=j1;j++){let c=0;for(let y=0;y<GH;y++){const v=A[y*GW+i-1]-B[y*GW+j-1];c+=v<0?-v:v;}
+      const p=Dm[(i-1)*N+j-1],q=Dm[(i-1)*N+j],r=Dm[i*N+j-1];Dm[i*N+j]=c+(p<q?(p<r?p:r):(q<r?q:r));}}
+  return Dm[GW*N+GW]/GW;
+}
+function iou(A,B){let mn=0,mx=0;for(let j=0;j<A.length;j++){const a=A[j],b=B[j];if(a<b){mn+=a;mx+=b;}else{mn+=b;mx+=a;}}return mn/(mx||1);}
+let METHOD='mix';
+function cost(d,t,method=METHOD){
+  if(method==='old')return -iou(d.fr,t.fr)*Math.exp(-Math.abs(Math.log(d.width/Math.min(t.width,availW)))*.9);
+  if(method==='boxiou')return -iou(d.bx,t.bx)*Math.exp(-Math.abs(Math.log(d.aspect/t.aspect))*.6);
+  if(method==='dtw')return dtw(d.bx,t.bx)+ASP*Math.abs(Math.log(d.aspect/t.aspect));
+  if(method==='dtwfr')return dtw(d.fr,t.fr)+ASP*Math.abs(Math.log(d.width/Math.min(t.width,availW)));
+  if(method==='mix')return dtw(d.bx,t.bx)+.5*dtw(d.fr,t.fr)+ASP*Math.abs(Math.log(d.aspect/t.aspect));
+}
+let ASP=0.6;
+let LEAN=false;
+function rank(d,method){const res=new Array(T.length);for(let i=0;i<T.length;i++){let c=cost(d,T[i],method);if(LEAN)c=Math.min(c,cost(d,T[i].lean,method)+.05);res[i]={i,score:-c};}res.sort((a,b)=>b.score-a.score);return res;}
+/* dev check: set words in handwriting faces and see what the reader answers */
+window.__test=(font,method,n=120)=>{let ok=0,top5=0;const miss=[];
+  for(let k=0;k<n;k++){const t=T[(k*37)%T.length];
+    tg.clearRect(0,0,640,OFF_H);tg.font=`${FONT_OFF}px "${font}"`;tg.fillStyle='#000';tg.fillText(t.tail,4,BASE_OFF);
+    const box=inkBox();if(!box)continue;const r=rank(feats(box),method);
+    if(r[0].i===T.indexOf(t))ok++;if(r.slice(0,5).some(x=>x.i===T.indexOf(t)))top5++;else if(miss.length<6)miss.push(t.w+'>'+T[r[0].i].w);}
+  return `${font} ${method} top1 ${ok}/${n} top5 ${top5}/${n} `+miss.join(' ');};
+
+/* ---------- layout ---------- */
+function layout(){
+  W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);
+  cv.width=ink.width=Math.round(W*DPR);cv.height=ink.height=Math.round(H*DPR);
+  glow.width=Math.round(W/2);glow.height=Math.round(H/2);
+  Hc=Math.min(H*0.22,W*0.19); c=Math.max(6,Math.round(Hc/14));
+  baseY=Math.round(H*0.55); capY=baseY-Hc;
+  pX=Math.max(28+Hc*.12,W/2-2.6*Hc); textX=pX+Hc*0.62;
+  availW=(W-textX-Math.max(28,W*.05))/Hc+.13;frameTop=capY-0.15*Hc; frameH=1.45*Hc; fontPx=Hc/0.716;
+  cols=Math.ceil(W/c);rows=Math.ceil(H/c);
+  stamps=[];
+  decos=[];strokes=[];match=null;auto=null;cur=null;dissolve=null;
+  drawP(); dirty=true;
+}
+
+/* ---------- the brush: circles stamped into a pixel grid ---------- */
+function newBrush(own,base,sparse=1){seq=(seq+1)%60000;return {id:seq,own,base,sp:sparse,r:base,arc:0,last:null,nb:base*sparse*(3+Math.random()*5),ns:base*sparse*(2+Math.random()*4)};}
+function stamp(b,x,y,r){stamps.push({x,y,r,own:b.own,thr:Math.random()});}
+function brushTo(b,x,y,speed,rOv){
+  if(!b.last){if(rOv!=null)b.r=rOv;stamp(b,x,y,b.r);b.last={x,y,dir:0};dirty=true;return;}
+  const dx=x-b.last.x,dy=y-b.last.y,d=Math.hypot(dx,dy);if(d<.5)return;
+  const dir=Math.atan2(dy,dx);
+  let target=b.flat?b.base:b.base*(.8+.38*Math.abs(Math.sin(dir-.75)));
+  if(speed!=null)target*=clamp(1.3-speed*.3,.72,1.3);
+  
+  const r0=b.r, n=Math.ceil(d/Math.max(1,Math.min(b.r,rOv??b.r)*.25));
+  for(let s=1;s<=n;s++){
+    const t=s/n,px=b.last.x+dx*t,py=b.last.y+dy*t;
+    if(rOv!=null)b.r=r0+(rOv-r0)*t;else b.r+=(target-b.r)*.18; b.arc+=d/n; stamp(b,px,py,b.r);
+    if(b.arc>b.nb){decos.push({k:'bead',x:px,y:py,r:b.r*(.45+Math.random()*.2),own:b.own,thr:Math.random(),s:(Math.random()*1e6)|0});b.nb+=b.base*b.sp*(14+Math.random()*16);}
+  }
+  b.last={x,y,dir};dirty=true;
+}
+function bez(p0,p1,p2,p3,n){const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}return o;}
+function drawP(){
+  /* brush-script p, signature style. thick on the downstrokes, hairline going up, tapered ends */
+  const Hp=Hc*.62, x=pX+Hp*.1, y=baseY-Hp, sl=.22;
+  const at=(u,v)=>[x+u*Hp+(1-v)*sl*Hp, y+v*Hp];
+  const strokes_=[
+    [bez(at(.14,-.06),at(.12,.4),at(.07,.85),at(-.02,1.04),40),
+     bez(at(-.02,1.04),at(-.08,1.2),at(-.26,1.18),at(-.3,1.02),16)],
+    [bez(at(-.16,.44),at(-.42,.12),at(-.02,-.26),at(.42,-.2),34),
+     bez(at(.42,-.2),at(.98,-.13),at(1.0,.34),at(.56,.5),30),
+     bez(at(.56,.5),at(.3,.6),at(.02,.6),at(-.12,.5),20)]
+  ];
+  const rmax=Hp*.12, rmin=Hp*.025;
+  for(const segs of strokes_){
+    const pts=segs.flat(), b=newBrush(1,rmax,6), N=pts.length-1;
+    pts.forEach((p,i)=>{
+      const q=pts[Math.min(N,i+1)], o=pts[Math.max(0,i-1)], dir=Math.atan2(q[1]-o[1],q[0]-o[0]);
+      const t=i/N, env=Math.min(1,t/.14,(1-t)/.2);
+      const w=.35+.65*Math.max(0,Math.sin(dir));
+      brushTo(b,p[0],p[1],null,Math.max(rmin,rmin+(rmax-rmin)*w*Math.max(.08,env)));
+    });
+  }
+}
+
+/* ---------- render: smooth overlapping circles, blue rim, orange body ---------- */
+function renderInk(now){
+  const prog=dissolve?clamp((now-dissolve.t0)/dissolve.dur,0,1):-1;
+  const live=d=>!(prog>=0&&d.own===2&&d.thr<prog);
+  ig.setTransform(DPR,0,0,DPR,0,0);ig.clearRect(0,0,W,H);
+  const rim=Math.max(2,Hc*.03);
+  ig.fillStyle=INK.rim;ig.beginPath();
+  for(const s of stamps)if(live(s)){ig.moveTo(s.x+s.r+rim,s.y);ig.arc(s.x,s.y,s.r+rim,0,6.2832);}
+  ig.fill();
+  ig.fillStyle=INK.body;ig.beginPath();
+  for(const s of stamps)if(live(s)){ig.moveTo(s.x+s.r,s.y);ig.arc(s.x,s.y,s.r,0,6.2832);}
+  ig.fill();
+  for(const d of decos)if(d.k==='bead'&&live(d)){
+    ig.fillStyle=COL.white;ig.beginPath();ig.arc(d.x,d.y,d.r,0,7);ig.fill();
+    ig.fillStyle=COL.grey;for(let q=0;q<4;q++){const a=hh(d.s,q)*6.28,rr=hh(d.s,q+9)*d.r*.6;ig.beginPath();ig.arc(d.x+Math.cos(a)*rr,d.y+Math.sin(a)*rr,Math.max(1,d.r*.12),0,7);ig.fill();}}
+  gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,glow.width,glow.height);
+  gg.filter=`blur(${Math.max(3,Hc*.03)}px)`;gg.drawImage(ink,0,0,glow.width,glow.height);gg.filter='none';
+}
+
+/* ---------- reading the strokes ---------- */
+function drawInto(scale,offY,lw,minx){
+  tg.clearRect(0,0,640,OFF_H);tg.lineWidth=lw;tg.lineCap='round';tg.lineJoin='round';tg.strokeStyle='#000';tg.fillStyle='#000';
+  for(const st of strokes){if(!st.length)continue;tg.beginPath();
+    st.forEach((p,i)=>{const X=(p.x-minx)*scale+lw/2+2,Y=(p.y-offY)*scale;i?tg.lineTo(X,Y):tg.moveTo(X,Y);});
+    if(st.length===1){tg.arc((st[0].x-minx)*scale+lw/2+2,(st[0].y-offY)*scale,lw/2,0,7);tg.fill();}else tg.stroke();}
+  return inkBox();
+}
+function readDrawn(){
+  let n=0,minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+  for(const s of strokes)for(const p of s){n++;if(p.x<minx)minx=p.x;if(p.x>maxx)maxx=p.x;if(p.y<miny)miny=p.y;if(p.y>maxy)maxy=p.y;}
+  if(n<4)return null;
+  /* 1. as written, inside the line the p sits on */
+  const s1=Math.min(OFF_H/frameH,600/Math.max(1,maxx-minx+.13*Hc)), b1=drawInto(s1,frameTop,.13*Hc*s1,minx);if(!b1)return null;
+  const fr=grid(b1.L,0,b1.w,OFF_H), width=b1.w/HC_OFF/(s1/(OFF_H/frameH));
+  /* 2. fitted to its own height, so writing large or small reads the same */
+  const lw=Math.max(3,.13*Hc*(OFF_H/frameH)), hgt=Math.max(1,maxy-miny), s2=Math.min((OFF_H-lw-4)/hgt,600/Math.max(1,maxx-minx));
+  const b2=drawInto(s2,miny-(lw/2+2)/s2,lw,minx);if(!b2)return null;
+  return {fr,bx:grid(b2.L,b2.T,b2.w,b2.h),width,aspect:b2.w/b2.h,minx,maxx};
+}
+function readAll(){
+  const d=readDrawn();if(!d)return null;
+  return {top:rank(d).slice(0,5),d};
+}
+function show(m,final){
+  if(!m){elVerb.textContent='p';elVerb.className='';elDef.textContent='';return;}
+  const best=T[m.top[0].i];
+  elVerb.textContent=best.w;elVerb.className=final?'final':'';
+  elDef.textContent=final?best.def:'';
+}
+function setStatus(){}
+
+/* ---------- clearing ---------- */
+function wipe(){stamps=stamps.filter(s=>s.own!==2);decos=decos.filter(d=>d.own!==2);strokes=[];match=null;dissolve=null;dirty=true;}
+function fade(then){if(reduce){wipe();then&&then();return;}dissolve={t0:performance.now(),dur:650,then};}
+
+/* ---------- the machine writes: hatch the word's letters column by column ---------- */
+function plan(t){
+  const tw=t.r*(fontPx/FONT_OFF);
+  const avail=W-textX-Math.max(28,W*.05);
+  const sx=Math.min(1,avail/Math.max(1,tw));
+  const hc=document.createElement('canvas');hc.width=Math.ceil(tw*sx)+8;hc.height=Math.ceil(frameH);
+  const hg=hc.getContext('2d',{willReadFrequently:true});
+  hg.setTransform(sx,0,0,1,0,0);hg.font=`${fontPx}px Arial, Helvetica, sans-serif`;hg.fillStyle='#000';hg.fillText(t.tail,0,baseY-frameTop);
+  const dat=hg.getImageData(0,0,hc.width,hc.height).data, HW=hc.width, HH=hc.height;
+  const dx=Hc*.045, base=Hc*.04, inset=base*.8, chains=[];let active=[];
+  for(let x=dx/2;x<HW;x+=dx){
+    const X=Math.round(x),runs=[];let y0=-1;
+    for(let y=0;y<HH;y+=2){const on=dat[(y*HW+X)*4+3]>110;if(on&&y0<0)y0=y;if(!on&&y0>=0){runs.push([y0,y-2]);y0=-1;}}
+    if(y0>=0)runs.push([y0,HH-1]);
+    const next=[],used=new Set();
+    for(const r of runs){
+      let ch=active.find(a=>!used.has(a)&&r[0]<=a.last[1]+dx*.6&&r[1]>=a.last[0]-dx*.6);
+      if(!ch){ch={pts:[],dir:1};chains.push(ch);}
+      used.add(ch);
+      let a=r[0]+inset,b=r[1]-inset;if(a>b)a=b=(r[0]+r[1])/2;
+      const sxp=textX+x, P=[{x:sxp,y:frameTop+a},{x:sxp,y:frameTop+b}];
+      if(ch.dir<0)P.reverse();ch.pts.push(...P);ch.dir*=-1;ch.last=r;next.push(ch);
+    }
+    active=next;
+  }
+  let len=0;for(const ch of chains)for(let i=1;i<ch.pts.length;i++)len+=Math.hypot(ch.pts[i].x-ch.pts[i-1].x,ch.pts[i].y-ch.pts[i-1].y);
+  const dur=clamp(len/(Hc*8),2.2,5.5)*1000;
+  return {chains,ci:0,pi:0,pos:null,brush:null,base,speed:len/dur,pause:0,src:t};
+}
+function startAuto(){
+  wipe();nextCombo();show(null);state='auto';setStatus('the machine is writing');
+  auto=plan(T[(Math.random()*T.length)|0]);
+}
+function stepAuto(dt,now){
+  const a=auto;if(!a)return;
+  if(a.pause>0){a.pause-=dt;return;}
+  let budget=a.speed*dt;
+  while(budget>0&&a.ci<a.chains.length){
+    const ch=a.chains[a.ci];
+    if(!a.brush){a.brush=newBrush(2,a.base,4);a.brush.flat=1;a.pos={...ch.pts[0]};a.pi=1;a.cur=[{...a.pos}];strokes.push(a.cur);brushTo(a.brush,a.pos.x,a.pos.y,null);}
+    if(a.pi>=ch.pts.length){a.ci++;a.brush=null;a.pause=50;break;}
+    const tgt=ch.pts[a.pi],ddx=tgt.x-a.pos.x,ddy=tgt.y-a.pos.y,d=Math.hypot(ddx,ddy);
+    if(d<=budget){a.pos={...tgt};a.pi++;budget-=d;}else{a.pos.x+=ddx/d*budget;a.pos.y+=ddy/d*budget;budget=0;}
+    brushTo(a.brush,a.pos.x,a.pos.y,null);a.cur.push({...a.pos});
+  }
+  if(now-lastLive>220){lastLive=now;match=readAll();show(match,false);}
+  if(a.ci>=a.chains.length){auto=null;resolve('auto');}
+}
+function resolve(kind){
+  const m=readAll();
+  if(!m){fade(()=>startAuto());return;}
+  match=m;state='done';show(m,true);setStatus(kind==='user'?'read from your hand':'read from the machine','done');
+  clearTimeout(holdT);holdT=setTimeout(()=>fade(()=>startAuto()),kind==='user'?7000:3600);
+}
+
+/* ---------- the person writes ---------- */
+function takeOver(){clearTimeout(holdT);clearTimeout(resolveT);if(state!=='user'){auto=null;wipe();nextCombo();show(null);state='user';setStatus('you are writing','user');}}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();takeOver();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  cur={b:newBrush(2,Hc*.05),pts:[{x:e.clientX,y:e.clientY}],t:e.timeStamp,x:e.clientX,y:e.clientY};
+  strokes.push(cur.pts);brushTo(cur.b,e.clientX,e.clientY,null);
+});
+cv.addEventListener('pointermove',e=>{
+  if(!cur)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of (evs.length?evs:[e])){const dt=Math.max(1,ev.timeStamp-cur.t),v=Math.hypot(ev.clientX-cur.x,ev.clientY-cur.y)/dt;
+    brushTo(cur.b,ev.clientX,ev.clientY,v);cur.pts.push({x:ev.clientX,y:ev.clientY});cur.t=ev.timeStamp;cur.x=ev.clientX;cur.y=ev.clientY;}
+  const now=performance.now();if(now-lastLive>200){lastLive=now;match=readAll();show(match,false);}
+});
+function up(){if(!cur)return;cur=null;clearTimeout(resolveT);resolveT=setTimeout(()=>resolve('user'),1100);}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// hover shows the can, pressing shows it spraying
+cv.addEventListener('pointerdown',()=>cv.classList.add('spray'));addEventListener('pointerup',()=>cv.classList.remove('spray'));cv.addEventListener('pointercancel',()=>cv.classList.remove('spray'));
+
+/* ---------- loop ---------- */
+let lastT=performance.now();
+function frame(now){
+  const dt=Math.min(50,now-lastT);lastT=now;
+  if(state==='auto')stepAuto(dt,now);
+  if(dissolve){dirty=true;if(now-dissolve.t0>=dissolve.dur){const th=dissolve.then;wipe();th&&th();}}
+  if(dirty){renderInk(now);dirty=false;}
+  g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=COL.white;g.fillRect(0,0,W,H);
+  if(match&&!dissolve){const w=T[match.top[0].i].w.toUpperCase(), gut=Math.max(16,W*.02);
+    g.font='bold 100px Arial, Helvetica, sans-serif';const m100=g.measureText(w).width;
+    const size=Math.min((W-2*gut)/m100*100,H*.9);
+    g.save();g.globalAlpha=1;g.fillStyle=COL.black;g.font=`bold ${size}px Arial, Helvetica, sans-serif`;
+    g.fillText(w,gut,clamp(baseY-.36*Hc+.358*size,.74*size,H-.04*size));g.restore();}
+  g.globalAlpha=.6;g.drawImage(glow,0,0,W,H);g.globalAlpha=1;g.drawImage(ink,0,0,W,H);
+  requestAnimationFrame(frame);
+}
+let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{clearTimeout(holdT);clearTimeout(resolveT);layout();show(null);startAuto();},200);});
+buildTemplates();
+(function boot(){if(innerWidth<20||innerHeight<20){setTimeout(boot,100);return;}layout();startAuto();requestAnimationFrame(frame);})();
+</script>

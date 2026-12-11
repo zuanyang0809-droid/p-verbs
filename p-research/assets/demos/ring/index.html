@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pute · com and pute ring</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #ffffff; }
+  body { display: grid; place-items: center; background: transparent; font-family: Arial, Helvetica, sans-serif; overflow: hidden; }
+  .stage { position: relative; width: min(94vw, 94vh); aspect-ratio: 1; }
+  /* every moving part is its own layer and moves by transform or opacity only, so the browser never repaints the big SVG mid-motion */
+  .wheel { position: absolute; inset: 0; transform-origin: 50% 50%; transition: transform 1s cubic-bezier(.65,0,.25,1); will-change: transform; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .lay { will-change: transform, opacity; transform-origin: 50% 50%; }
+  .rings { --a: 0deg;
+    -webkit-mask-image: conic-gradient(from 0deg, #000 0 var(--a), transparent calc(var(--a) + 2deg));
+            mask-image: conic-gradient(from 0deg, #000 0 var(--a), transparent calc(var(--a) + 2deg)); }
+  .stage.open .rings { -webkit-mask-image: none; mask-image: none; }
+  .core { transition: transform .8s cubic-bezier(.2,.8,.2,1), opacity .5s; }
+  .band { fill: none; stroke-width: 40; }
+  .thick .band { stroke-width: 72; opacity: .22; }
+  .thick .band.lit { opacity: 1; }
+  .thick { opacity: 0; }
+  .spokes line { stroke: #a4a8ab; stroke-width: 1.2; }
+  .spokes { transition: opacity .4s; }
+  .labels text { font: 700 22px Arial, Helvetica, sans-serif; fill: #000000; }
+  .hub text { font: 700 52px Arial, Helvetica, sans-serif; }
+  .hub.word { transition: opacity .4s; }
+  .hub.num text { font-size: 22px; fill: #000000; }
+  .hub.num { opacity: 0; transition: opacity .4s .35s; }
+  .stage.focus .hub.num { opacity: 1; }
+  .stage.focus .hit { cursor: pointer; }
+  .stage.focus .core { transform: scale(.45); }
+  .stage.focus .thin, .stage.focus .spokes, .stage.focus .hub.word { opacity: 0; }
+  .stage.focus .thick { opacity: 1; }
+  .im { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); object-fit: cover; display: block;
+    opacity: 0; scale: .7; pointer-events: none; user-select: none;
+    transition: transform .9s cubic-bezier(.2,.8,.2,1), opacity .5s; }
+  .im.in { animation: pop .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d); }
+  .im.done { animation: none; opacity: 1; scale: 1; }
+  @keyframes pop { from { opacity: 0; scale: .7; } to { opacity: 1; scale: 1; } }
+  .stage.focus .im.done { opacity: .22; }
+  .stage.focus .im.done.on { opacity: 1; z-index: 10; pointer-events: auto; box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+  .hit { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); z-index: 9; cursor: zoom-in; }
+  .again { position: fixed; left: 20px; bottom: 16px; font-size: 13px; color: #a4a8ab; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+  .again:hover { color: #000000; }
+  @media (prefers-reduced-motion: reduce) { .wheel, .core, .spokes, .hub, .im { transition: none; } .im.in { animation-duration: .01s; animation-delay: 0s; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="wheel" id="wheel">
+    <svg viewBox="0 0 2223 2223" class="lay rings spokes" id="spokes"></svg>
+    <svg viewBox="0 0 2223 2223" class="lay rings core thin" aria-label="Ring of three arcs splitting compute into com and pute"><g id="bands"></g><g class="labels" id="labels"></g></svg>
+    <svg viewBox="0 0 2223 2223" class="lay rings core thick" aria-hidden="true"><g id="bands2"></g></svg>
+  </div>
+  <svg viewBox="0 0 2223 2223" class="lay hub num" style="pointer-events:none"><text id="num" x="1111.5" y="913.5" text-anchor="middle" dominant-baseline="central"></text></svg>
+  <svg viewBox="0 0 2223 2223" class="lay hub word" style="pointer-events:none"><text x="1111.5" y="1111.5" text-anchor="middle" dominant-baseline="central"><tspan fill="#a4a8ab">com</tspan><tspan fill="#000000">pute</tspan></text></svg>
+</div>
+<button class="again" id="again">replay</button>
+<script>
+{
+  // Figma frame 493:91 units, center 1800,1800. [name, cx, cy, w, h, figma rotation]
+  const IM = [["D1",1999.9,1280.6,112,157,-21.05],["D2",2056.5,1133.7,112,150,-21.05],["D5",2153.3,1381.1,112,140,-40.15],["D7",2250.7,1265.7,112,154,-40.15],["B1",2318.8,1620.4,112,142,-70.9],["B2",2453.4,1573.8,112,135,-70.9],["B5",2548.4,1540.9,112,58,-70.9],["B6",2673.6,1497.5,112,199,-70.9],["C1",2333.9,1791.1,112,112,-89.05],["C3",2449.9,1789.2,112,112,-89.05],["C5",2313.5,1958.9,112,119,-107.19],["C7",2445.3,1999.7,112,149,-107.19],["C8",2592.4,2045.2,112,151,-107.19],["C10",2759.1,2096.8,112,190,-107.19],["C11",2287.9,2088.9,112,178,-120.64],["D8",2190.7,2246.1,112,230,-138.78],["E2",2030.3,2295.6,112,137,-155.08],["E3",2079.6,2401.7,112,89,-155.08],["E4",2117.8,2483.8,112,84,-155.08],["E5",2154.8,2563.6,112,84,-155.08],["E6",2215.1,2693.3,112,194,-155.08],["E7",1902.1,2302.7,112,70,-168.52],["E9",1921,2395.8,112,112,-168.52],["E10",1952.8,2552.1,112,199,-168.52],["G1",1740.1,2313,112,77,173.34],["G2",1729.6,2402.9,112,96,173.34],["G3",1720,2484.8,112,61,173.34],["G4",1711.1,2560.8,112,84,173.34],["G5",1696.4,2686.5,112,161,173.34],["G6",1607.1,2328.4,112,169,159.94],["G7",1555.6,2469.3,112,123,159.94],["G8",1484.9,2200.4,112,63,141.8],["G9",1439.8,2257.7,112,75,141.8],["G10",1388.1,2323.4,112,84,141.8],["G11",1338,2387,112,70,141.8],["G12",1302.5,2432.2,112,37,141.8],["G13",1381.2,2131.3,112,112,128.35],["G14",1279.3,2212,112,140,128.35],["G15",1295.6,1985.7,112,119,110.21],["G16",1183.4,2027,112,112,110.21],["G17",1087.7,2062.2,112,84,110.21],["G18",1011.7,2090.2,112,70,110.21],["G19",933.3,2119,112,89,110.21],["G20",1288.1,1860.7,112,75,96.76],["G21",1205.2,1870.6,112,84,96.76],["G22",1285.8,1696.5,112,93,78.62],["G23",1203.5,1679.9,112,67,78.62],["G24",1129.9,1665.1,112,75,78.62],["G25",1034.4,1645.9,112,112,78.62],["G26",921.6,1623.2,112,110,78.62],["G27",1328,1581.7,112,84,65.18],["G28",1250.4,1545.8,112,79,65.18],["G29",1184.2,1515.1,112,59,65.18],["F1",1413.6,1374.2,112,194,42.22],["F2",1296.7,1245.3,112,146,42.22]];
+  // compute split into its parts, clockwise degrees from 12 o'clock. com first, the machine's share in grey, then pute 01
+  // by hand (struck pages, reckoning), then pute 02 the vine. The Figma frame has them in another order, so each group
+  // of pictures is turned about the centre by SHIFT degrees to sit on its own arc
+  const SENSES = [
+    { id: 'com', a0: 0, a1: 154.5, color: '#a4a8ab', label: 'com' },
+    { id: 'pute 01', a0: 157.5, a1: 286, color: '#fff001', label: 'pute 01', flip: true },
+    { id: 'pute 02', a0: 289, a1: 315.4, color: '#f65720', label: 'pute 02' }
+  ];
+  const SHIFT = { E: -147, G: -147, D: 144, B: 144, C: 144, F: -15.78 };
+  const C = 1800, HALF = 1111.5, S = HALF * 2, R = 440, SHRINK = .45;
+  const RING_MS = 1700, LAG_MS = 200;
+  const NS = 'http://www.w3.org/2000/svg';
+  const pc = v => (v / S * 100) + '%';
+  const pt = (deg, r) => [HALF + r * Math.sin(deg * Math.PI / 180), HALF - r * Math.cos(deg * Math.PI / 180)];
+  const arc = (a0, a1, r, ccw) => {
+    const [x0, y0] = pt(ccw ? a1 : a0, r), [x1, y1] = pt(ccw ? a0 : a1, r);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} ${ccw ? 0 : 1} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  };
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+
+  const stage = document.getElementById('stage'), wheel = document.getElementById('wheel'), rings = [...document.querySelectorAll('.rings')];
+  const bandsG = document.getElementById('bands'), bands2G = document.getElementById('bands2'), labelsG = document.getElementById('labels'), spokesG = document.getElementById('spokes');
+  for (const s of SENSES) {
+    el('path', { class: 'band', d: arc(s.a0, s.a1, R), stroke: s.color }, bandsG);
+    s.el = el('path', { class: 'band', d: arc(s.a0, s.a1, R), stroke: s.color }, bands2G);
+    el('path', { id: 'lp' + s.id.replace(' ', ''), d: arc(s.a0, s.a1, R, s.flip), fill: 'none' }, labelsG);
+    const t = el('text', { 'dominant-baseline': 'central' }, labelsG);
+    const tp = el('textPath', { href: '#lp' + s.id.replace(' ', ''), startOffset: '50%', 'text-anchor': 'middle' }, t);
+    tp.textContent = s.label;
+  }
+  const num = document.getElementById('num');
+  const senseOf = th => SENSES.find(s => th >= s.a0 - 1.5 && th <= s.a1 + 1.5) || SENSES[0];
+
+  const items = IM.map(([n, cx, cy, w, h, rot], i) => {
+    const sh = SHIFT[n[0]], c = Math.cos(sh * Math.PI / 180), sn = Math.sin(sh * Math.PI / 180);
+    const dx = cx - C, dy = cy - C;
+    const x = HALF + dx * c - dy * sn, y = HALF + dx * sn + dy * c;
+    rot -= sh;
+    const th = ((-rot) % 360 + 360) % 360;
+    const im = document.createElement('img');
+    im.className = 'im'; im.src = '../../pute-refs/' + n + '.jpg'; im.alt = ''; im.dataset.i = i;
+    const hit = document.createElement('div'); hit.className = 'hit'; hit.dataset.i = i;
+    for (const e of [im, hit]) {
+      Object.assign(e.style, { left: pc(x), top: pc(y), width: pc(w), height: pc(h) });
+      e.style.setProperty('--r', (-rot) + 'deg');
+    }
+    im.style.setProperty('--d', (LAG_MS + th / 360 * RING_MS * 1.05) + 'ms');
+    im.addEventListener('animationend', () => { im.classList.remove('in'); im.classList.add('done'); });
+    wheel.append(im, hit);
+    return { n, x, y, w, h, th, im, hit, sense: senseOf(th) };
+  });
+  for (const th of new Set(items.map(i => i.th))) {
+    const [x, y] = pt(th, 420);
+    el('line', { x1: HALF, y1: HALF, x2: x.toFixed(1), y2: y.toFixed(1) }, spokesG);
+  }
+
+  // focus: wheel turns the image to 12 o'clock, ring shrinks, image grows outward from it
+  let cur = null, turn = 0, lockUntil = 0;
+  function grow(it) {
+    const inner = (R + 55) * SHRINK + 30;
+    const room = HALF - 16 - inner;
+    const s = Math.min(6, 1000 / Math.max(it.w, it.h), room / it.h, (S - 60) / it.w);
+    const rr = inner + it.h * s / 2;
+    const [tx, ty] = pt(it.th, rr);
+    const k = stage.clientWidth / S;
+    it.im.style.transform = `translate(-50%, -50%) translate(${(tx - it.x) * k}px, ${(ty - it.y) * k}px) rotate(${it.th}deg) scale(${s})`;
+  }
+  function spin(to) {
+    let d = ((to - turn) % 360 + 540) % 360 - 180;
+    turn += d; wheel.style.transform = `rotate(${turn}deg)`;
+  }
+  function focus(it) {
+    if (cur === it) return;
+    if (cur) { cur.im.classList.remove('on'); cur.im.style.transform = ''; }
+    cur = it;
+    stage.classList.add('focus');
+    SENSES.forEach(s => s.el.classList.toggle('lit', s === it.sense));
+    num.textContent = it.sense.id;
+    it.im.classList.add('on'); grow(it);
+    spin(-it.th);
+    lockUntil = performance.now() + 1000;
+  }
+  function blur() {
+    if (!cur) return;
+    cur.im.classList.remove('on'); cur.im.style.transform = ''; cur = null;
+    stage.classList.remove('focus');
+    SENSES.forEach(s => s.el.classList.remove('lit'));
+    spin(0);
+    lockUntil = performance.now() + 700;
+  }
+
+  // pointer: hover opens one image; while open, the faded images wait for a click,
+  // so the turning wheel never swaps the image out from under a still cursor
+  let pend = null, pendT = 0, outT = 0, fx = 0, fy = 0;
+  const itemAt = e => { const h = document.elementFromPoint(e.clientX, e.clientY); const i = h && h.dataset && h.dataset.i; return i != null ? items[+i] : null; };
+  stage.addEventListener('mousemove', e => {
+    const now = performance.now(), it = itemAt(e);
+    if (!cur) {
+      if (!it || now < lockUntil) { pend = null; return; }
+      if (pend !== it) { pend = it; pendT = now; return; }
+      if (now - pendT > 120) { pend = null; fx = e.clientX; fy = e.clientY; focus(it); }
+      return;
+    }
+    // stays open until the cursor has clearly travelled away and rests on empty paper
+    const far = Math.hypot(e.clientX - fx, e.clientY - fy) > 90;
+    if (it || !far || now < lockUntil) { outT = 0; return; }
+    if (!outT) outT = now;
+    if (now - outT > 450) { outT = 0; blur(); }
+  });
+  stage.addEventListener('click', e => { const it = itemAt(e); if (!cur) return; if (!it) blur(); else if (it !== cur) { fx = e.clientX; fy = e.clientY; focus(it); } });
+  stage.addEventListener('mouseleave', () => { pend = null; outT = 0; blur(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') blur(); });
+
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  let t0 = 0, raf = 0;
+  function frame(now) {
+    const t = Math.min(1, (now - t0) / RING_MS);
+    const a = (ease(t) * 362).toFixed(2) + 'deg';
+    for (const r of rings) r.style.setProperty('--a', a);
+    if (t < 1) raf = requestAnimationFrame(frame); else stage.classList.add('open');
+  }
+  function play() {
+    blur(); cancelAnimationFrame(raf); stage.classList.remove('open');
+    items.forEach(it => { it.im.classList.remove('in', 'done'); void it.im.offsetWidth; it.im.classList.add('in'); });
+    t0 = performance.now(); raf = requestAnimationFrame(frame);
+  }
+  // on the site it sits inside the Compute page, so it unfolds the first time it scrolls into view
+  const embed = location.search.includes('embed');
+  if (embed) document.getElementById('again').hidden = true;
+  const loaded = Promise.all(items.map(i => i.im.decode ? i.im.decode().catch(() => {}) : 0));
+  if (!embed) loaded.then(play);
+  else {
+    let seen = false;
+    const io = new IntersectionObserver(es => { if (!seen && es.some(x => x.isIntersecting)) { seen = true; io.disconnect(); loaded.then(play); } }, { threshold: .35 });
+    io.observe(stage);
+  }
+  document.getElementById('again').addEventListener('click', play);
+}
+</script>
+</body>
+</html>

@@ -92,7 +92,7 @@ if (bar && toggle) {
 const fi = $(".figindex");
 if (fi) fi.innerHTML = $$(".plate[data-fig]").map(p => `<li><a href="#${p.id}"><b>Fig. ${p.dataset.fig}</b>${p.dataset.cap}</a></li>`).join("")
   + `<li><a href="library.html"><b>Fig. 6.1</b>The P-verb library, 581 verbs, each with its card. On the Library page.</a></li>`
-  + `<li><a href="pute.html"><b>Fig. 7.1–7.2</b>pute joins the field of 581, and reckoning by hand. On the Compute page.</a></li>`;
+  + `<li><a href="pute.html"><b>Fig. 7.1–7.4</b>the trade of a cut, imputability, pute joins the field of 581, and reckoning by hand. On the Compute page.</a></li>`;
 
 // ---------- live pages load once near, "again" reloads them since there is no undo ----------
 $$(".fig.live").forEach(f => {
@@ -157,7 +157,7 @@ function open(w) {
 if (card) $(".x", card).addEventListener("click", () => { card.hidden = true; $$(".lib-grid .sel").forEach(s => s.classList.remove("sel")); });
 $$("a[data-verb]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); open(a.dataset.verb); }));
 
-// ---------- fig 7.1. fig 3.1's field of 581, laid out exactly as slides.js lays it out (same seeds, same marks),
+// ---------- fig 7.3. fig 3.1's field of 581, laid out exactly as slides.js lays it out (same seeds, same marks),
 // shown fully typed. pute drops into the human block in its alphabetical place, and both counts turn ----------
 const landing = $("#landing");
 if (landing && typeof P_VERBS !== "undefined") {

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pute fold</title>
+<meta name="claude:search" content="The four letters of the word PUTE, in plain geometric capitals, hinged like panels of an invisible strip, that keep folding along three creases. It moves from flat to step, zigzag, L, half closed, arch, curl and wave while the camera turns from a flat front view into changing 3D angles, and the gaps between letters open and close. Drag to turn the view. Black geometric capitals floating on white with no paper or shadow, a study of form changing while the word stays.">
+<script>if (location.search.includes("embed")) document.documentElement.classList.add("embed");</script>
+<style>
+/* VOICE quiet study, one object, no chrome
+   IDEA the word PUTE as a folding strip with the paper taken away, only the letters drift
+   PICTURE four invisible hinged panels in three.js carrying P U T E, folding while the camera turns
+   COLOUR black letters on white, no paper, no shadow
+   TYPE the plain capitals of sense 02 for the letters, Arial for the one caption
+   LAYOUT the strip fills the screen, caption in the bottom left, hint bottom right */
+:root{color-scheme:light;--bg:#ffffff;--ink:#000000;--dim:#a4a8ab}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;min-height:480px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow:hidden}
+main{position:relative;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.fig{position:relative;min-height:360px;cursor:grab;touch-action:none}
+.fig.drag{cursor:grabbing}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding:0 max(4vw,16px) max(3vh,16px)}
+.cap p{margin:0;max-width:48ch}
+.cap .hint{color:var(--dim)}
+/* ?embed, for the headword on the Pute page. Transparent, lowercase pute, no caption. It starts exactly on the
+   headword (fs, x, b in px of the frame) and waits for a go message before it folds */
+.embed,.embed body{background:transparent;min-height:0}
+.embed main{grid-template-rows:minmax(0,1fr)}
+.embed .fig{min-height:0}
+.embed .cap{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="fig" id="fig" role="img" aria-label="The letters P U T E, folding into different forms while the view turns."></div>
+  <div class="cap">
+    <p>pute › change. The form changes, the word stays.</p>
+    <p class="hint" id="form">flat</p>
+  </div>
+</main>
+<script src="three.min.js"></script>
+<script src="letters.js"></script>
+<script>
+{
+const fig = document.getElementById('fig');
+const formLabel = document.getElementById('form');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const q = new URLSearchParams(location.search);
+const EMBED = q.has('embed');
+// where the page's headword sits, in px of this frame. Font size, left edge, baseline
+let anchor = EMBED && q.has('fs') ? {fs: +q.get('fs'), x: +q.get('x'), b: +q.get('b')} : null;
+
+/* ---------- scene ---------- */
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: EMBED});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0xffffff, EMBED ? 0 : 1);
+fig.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
+
+/* ---------- the letters ----------
+   one world unit is one em. The letters are sense 02's plain capitals (letters.js), each on an invisible panel cut
+   between two letters, and the next panel hinges on this one's right edge. Set at the headword's size, the flat
+   word is the headword itself */
+const PX = 400;                                  // texture px per em
+const L = window.PUTE_LETTERS, E = L.E;
+const cells = L.cells.map(c => ({...c, w: (c.x1 - c.x0) * E}));
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+function letterMesh(c) {
+  const x1 = -0.06, x2 = c.w + 0.06, y1 = -0.06, y2 = 0.78;   // em, around the letter, baseline at 0
+  const cv = document.createElement('canvas');
+  cv.width = Math.round((x2 - x1) * PX); cv.height = Math.round((y2 - y1) * PX);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000000';
+  g.translate(-x1 * PX, y2 * PX);                // to the cell's left edge on the baseline
+  g.scale(PX * E, PX * E);
+  g.translate(-c.x0, 0);
+  for (const [d, rule] of c.shapes) g.fill(new Path2D(d), rule);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  const geo = new THREE.PlaneGeometry(x2 - x1, y2 - y1);
+  geo.translate((x1 + x2) / 2, (y1 + y2) / 2, 0);
+  // only the letter, no paper. The panel itself is invisible, the hinge still folds it
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide}));
+}
+
+const pivot = new THREE.Group();            // whole strip orientation
+const strip = new THREE.Group();            // re-centred every frame
+pivot.add(strip);
+scene.add(pivot);
+
+const hinges = [];
+let parent = strip;
+cells.forEach((c, i) => {
+  const hinge = new THREE.Group();
+  parent.add(hinge);
+  hinge.add(letterMesh(c));
+  if (i > 0) hinges.push(hinge);
+  parent = hinge;
+});
+
+/* ---------- forms ----------
+   f    three crease angles in degrees, positive folds the next panel behind
+   r    orientation of the whole strip, degrees x y z
+   cam  azimuth and elevation, degrees
+   g    extra space at each crease, in panel widths, like P   UTE
+   s    sway amount */
+const D = Math.PI / 180;
+const forms = [
+  {name: 'flat',         f: [0, 0, 0],        r: [0, 0, 0],    cam: [0, 0],    g: [0, 0, 0], s: 0},
+  {name: 'flat, turned', f: [0, 0, 0],        r: [0, 0, 0],    cam: [-34, 18], g: [1.6, 0, 0], s: 0.6},
+  {name: 'step',         f: [90, -90, 0],     r: [-90, 0, 0],  cam: [40, 38],  g: [0.3, 0, 0.3], s: 1},
+  {name: 'zigzag',       f: [70, -70, 70],    r: [0, 0, 0],    cam: [22, 16],  g: [0, 0.9, 0], s: 1},
+  {name: 'L',            f: [0, 90, 0],       r: [0, 0, 0],    cam: [46, 24],  g: [0, 0, 1.3], s: 1},
+  {name: 'half closed',  f: [0, -115, 0],     r: [0, 0, 0],    cam: [-55, 22], g: [0.7, 0, 0], s: 1},
+  {name: 'offset',       f: [90, 0, -90],     r: [0, 0, 0],    cam: [58, 30],  g: [0, 1.1, 0], s: 1},
+  {name: 'arch',         f: [-30, -30, -30],  r: [0, 0, 0],    cam: [-45, 20], g: [0.4, 0.4, 0.4], s: 1},
+  {name: 'curl',         f: [40, 40, 40],     r: [0, 0, 10],   cam: [60, 25],  g: [1.4, 0, 0], s: 1},
+  {name: 'wave',         f: [-42, 42, -42],   r: [-68, 0, 0],  cam: [-22, 46], g: [0, 0, 0], s: 1},
+  {name: 'standing',     f: [0, 90, -90],     r: [0, 0, 90],   cam: [36, 20],  g: [0, 1.3, 0], s: 1},
+  {name: 'zigzag, low',  f: [-80, 80, -80],   r: [-90, 0, 0],  cam: [-50, 30], g: [0.9, 0, 0.9], s: 1},
+];
+
+const MOVE = 1.4, HOLD = 0.6, STEP = MOVE + HOLD;
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const mix = (a, b, t) => a + (b - a) * t;
+
+/* ---------- drag to turn ---------- */
+let dragAz = 0, dragEl = 0, dragging = false, lastX = 0, lastY = 0;
+fig.addEventListener('pointerdown', e => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  fig.setPointerCapture(e.pointerId); fig.classList.add('drag');
+});
+fig.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  dragAz -= (e.clientX - lastX) * 0.4;
+  dragEl += (e.clientY - lastY) * 0.3;
+  lastX = e.clientX; lastY = e.clientY;
+});
+const endDrag = () => { dragging = false; fig.classList.remove('drag'); };
+fig.addEventListener('pointerup', endDrag);
+fig.addEventListener('pointercancel', endDrag);
+
+/* ---------- size ---------- */
+function resize() {
+  const w = fig.clientWidth, h = fig.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+const sizer = new ResizeObserver(resize);
+sizer.observe(fig);
+resize();
+
+/* ---------- start ----------
+   on its own the word folds at once. In the page it holds as the flat headword until the page says go */
+let t0 = EMBED ? null : performance.now();
+// home. When a sense is chosen the page asks the word back. It eases from wherever it is to the flat headword,
+// on the page's own spot, and says when it is there
+const HOME = 0.9;
+let homeAt = null, homeFrom = null, homeSent = false, frozen = null;
+addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.fold === 'go' && t0 === null) t0 = performance.now();
+  if (d.fold === 'freeze' && frozen === null) frozen = performance.now();   // held where it is, for the page to shrink
+  if (d.fold === 'home' && homeAt === null) {
+    if (anchor && d.fs) anchor = {fs: d.fs, x: d.x, b: d.b};   // the headword may have moved since
+    homeAt = performance.now();
+  }
+});
+
+/* ---------- loop ---------- */
+const box = new THREE.Box3(), c = new THREE.Vector3(), size = new THREE.Vector3();
+const fitPos = new THREE.Vector3(), aimPos = new THREE.Vector3(), aimAt = new THREE.Vector3();
+let dist = 0, shown = '';
+
+// the pose at time t, every value already mixed between two forms. Angles include the sway
+function pose(t) {
+  const k = Math.floor(t / STEP), local = t - k * STEP;
+  const a = forms[k % forms.length], b = forms[(k + 1) % forms.length];
+  const p = local < HOLD ? 0 : ease((local - HOLD) / MOVE);
+  const sw = still ? 0 : mix(a.s, b.s, p);
+  return {
+    name: (p < 0.5 ? a : b).name,
+    f: a.f.map((v, i) => mix(v, b.f[i], p) + sw * 7 * Math.sin(t * 1.3 + i * 1.7)),
+    g: a.g.map((v, i) => mix(v, b.g[i], p)),
+    r: a.r.map((v, i) => mix(v, b.r[i], p)),
+    cam: [mix(a.cam[0], b.cam[0], p) + dragAz, mix(a.cam[1], b.cam[1], p) + dragEl],
+    m: anchor && k === 0 ? 1 - p : 0,
+  };
+}
+const FLAT = {name: 'flat', f: [0, 0, 0], g: [0, 0, 0], r: [0, 0, 0], cam: [0, 0], m: 1};
+const blend = (A, B, e) => ({name: B.name, m: mix(A.m, B.m, e),
+  f: A.f.map((v, i) => mix(v, B.f[i], e)), g: A.g.map((v, i) => mix(v, B.g[i], e)),
+  r: A.r.map((v, i) => mix(v, B.r[i], e)), cam: A.cam.map((v, i) => mix(v, B.cam[i], e))});
+
+function frame(now) {
+  if (frozen !== null) now = frozen;
+  const t = t0 === null ? 0 : Math.max(0, now - t0) / 1000;
+  let P;
+  if (homeAt === null) P = pose(t);
+  else {
+    if (!homeFrom) { homeFrom = pose(t); dragAz = dragEl = 0; }
+    const e = ease(Math.min(1, (now - homeAt) / 1000 / HOME));
+    P = blend(homeFrom, FLAT, e);
+    if (e >= 1 && !homeSent) { homeSent = true; window.parent.postMessage({fold: 'home'}, '*'); }
+  }
+  if (P.name !== shown) { shown = P.name; formLabel.textContent = shown; }
+
+  hinges.forEach((h, i) => {
+    h.position.x = cells[i].w + P.g[i];
+    h.rotation.y = P.f[i] * D;
+  });
+  pivot.rotation.set(P.r[0] * D, P.r[1] * D, P.r[2] * D);
+
+  // keep the strip centred on the origin
+  strip.position.set(0, 0, 0);
+  pivot.updateMatrixWorld(true);
+  box.setFromObject(strip);
+  box.getCenter(c);
+  strip.position.copy(c).negate().applyQuaternion(pivot.quaternion.clone().invert());
+  box.getSize(size);
+
+  // camera, fitted to the strip
+  if (!dragging) { dragAz *= 0.985; dragEl *= 0.985; }
+  const az = P.cam[0] * D;
+  const el = Math.max(-5, Math.min(80, P.cam[1])) * D;
+  const r = size.length() / 2;
+  const vf = camera.fov * D / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  const want = r / Math.sin(Math.min(vf, hf)) * 1.08;
+  dist = dist ? mix(dist, want, 0.1) : want;
+  fitPos.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist);
+
+  // in the page, the first flat form sits exactly on the headword, then lets go of it during the first move
+  const m = anchor ? P.m : 0;
+  if (m > 0) {
+    const W = fig.clientWidth, H = fig.clientHeight;
+    const dA = H / (2 * anchor.fs * Math.tan(vf));          // one unit is fs px on screen
+    const ox = strip.position.x, oy = strip.position.y;       // the word's origin, left edge on the baseline
+    aimAt.set(ox - (anchor.x - W / 2) / anchor.fs, oy + (anchor.b - H / 2) / anchor.fs, 0);
+    aimPos.copy(aimAt).setZ(dA);
+    camera.position.lerpVectors(fitPos, aimPos, m);
+    camera.lookAt(aimAt.multiplyScalar(m));
+  } else {
+    camera.position.copy(fitPos);
+    camera.lookAt(0, 0, 0);
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

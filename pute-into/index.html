@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pute, input and output</title>
+<style>
+  /* sense 01 on the Pute page. It starts on the headword. com fades, pute leaps to the top right and becomes a button.
+     The stage opens into an input, an arrow and an output, each chosen by the person. Set in the page with ?fs=&x=&t=&h= */
+  :root { --face: Arial, "Helvetica Neue", Helvetica, sans-serif; --y: #fff001; --o: #f65720; --g: #a4a8ab; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; color: #000; font: 16px/1.4 var(--face); overflow: hidden; }
+  html.embed, html.embed body { background: transparent; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* the headword, drawn exactly where the page has it */
+  .hw { position: absolute; margin: 0; font: 700 1em/.9 var(--face); letter-spacing: -.05em; white-space: nowrap; transform-origin: 0 0; }
+  .hw s { position: absolute; left: 0; bottom: 100%; margin-bottom: -.12em; color: var(--g); text-decoration: none; }
+  .hw s::after { content: ""; position: absolute; left: -.04em; right: -.04em; bottom: .422em; height: .08em; background: #fff; }
+  /* the word is set in sense 02's plain capitals, shapes sized in em, the same on the page, here and on the button */
+  .lw { display: inline-block; vertical-align: baseline; overflow: visible; fill: currentColor; }
+  #pu { display: inline-block; }
+  .go .lw { display: block; }
+
+  /* pute, the button it becomes */
+  .go { position: absolute; font: 700 34px/1 var(--face); letter-spacing: -.03em; padding: 10px 12px; line-height: 0; background: #000; color: #fff; border: 0; opacity: 0; pointer-events: none; }
+  .go.on { opacity: 1; pointer-events: auto; }
+  .go:hover { background: var(--y); color: #000; }
+  .go:disabled { background: var(--g); color: #fff; cursor: default; }
+
+  /* input, arrow, output */
+  .io { position: absolute; left: 0; right: 0; bottom: 24px; display: grid; grid-template-columns: 1fr 56px 1fr; gap: 12px; padding: 0 24px 0 0; opacity: 0; }
+  /* one monitor. input, arrow and output share a single frame, chosen from the fields above it */
+  /* no outlines anywhere. Everything is a flat fill, and a change of state is a change of colour */
+  .io { background: #000; padding: 0 !important; grid-template-columns: 1fr !important; }
+  .box { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .box header { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-bottom: 1.5px solid #000; }
+  .box .lab { font-size: 13px; font-weight: 700; }
+  .box .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .box .opts button { font-size: 13px; font-weight: 700; padding: 5px 9px 4px; background: #fff; border: 1.5px solid #000; }
+  .box .opts button[aria-pressed="true"] { background: #000; color: #fff; }
+  .box .opts button:not([aria-pressed="true"]):hover { background: var(--y); }
+  .box .view { flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px; overflow: hidden; }
+  /* the two fields over the boxes. Click to choose, or type anything */
+  .top { position: absolute; z-index: 10; display: grid; grid-template-columns: 1fr 56px 1fr; gap: 12px; align-items: center; opacity: 0; }
+  .fld { position: relative; }
+  /* a narrow stage, a phone. The fields take their own row over the button, in smaller type, so the names stay readable */
+  .narrow .top { grid-template-columns: 1fr 22px 1fr; gap: 6px; }
+  .narrow .fld input { font-size: 14px; padding: 10px 9px 9px; }
+  .narrow .arrow { font-size: 16px; text-align: center; }
+  .narrow .go { font-size: 24px; padding: 8px 10px; }
+  .fld input { width: 100%; font: 700 20px/1 var(--face); padding: 13px 15px 12px; border: 0; border-radius: 0; background: var(--g); color: #000; outline: none; }
+  .fld input:focus { background: var(--y); }
+  .fld input::placeholder { color: #fff; }
+  .menu { position: absolute; z-index: 5; left: 0; right: 0; bottom: 100%; margin: 0; padding: 0; list-style: none; background: #000; color: #fff; display: none; }
+  .fld.open .menu { display: block; }
+  .menu li { font-size: 15px; font-weight: 700; padding: 8px 14px; cursor: pointer; }
+  .menu li:hover, .menu li.hi { background: var(--y); color: #000; }
+  .menu li.note { font-weight: 400; color: var(--g); cursor: default; background: none; }
+  .free { background: var(--g); padding: 18px 20px; font-size: 22px; font-weight: 700; max-width: 90%; overflow-wrap: anywhere; }
+  .arrow { align-self: center; text-align: center; font: 700 34px/1 var(--face); }
+
+  /* the monitor is white. every part is placed by hand in px, so it can move from the input's form to the output's */
+  .io { background: #fff !important; }
+  #A { position: relative; padding: 0 !important; display: block !important; overflow: hidden; }
+  .pt.abs { position: absolute; box-sizing: border-box; overflow: hidden;
+    transition: left 1.2s, top 1.2s, width 1.2s, height 1.2s, font-size 1.2s, padding 1.2s, opacity .6s;
+    transition-timing-function: cubic-bezier(.6, 0, .2, 1); }
+  .card { background: var(--g); padding: .55em .65em; font-weight: 700; line-height: 1.2; }
+  .txt { line-height: 1.3; padding: .05em .15em; }
+  .txt.core { font-weight: 700; }
+  /* what matters fades to yellow, all of it at once, slowly */
+  .pt { transition-property: left, top, width, height, font-size, padding, opacity, background-color; }
+  .card.hl, .txt.hl, .para .hl { background-color: var(--y); }
+  .card, .txt, .wd { transition-duration: 1.2s, 1.2s, 1.2s, 1.2s, 1.2s, 1.2s, .6s, 1.6s !important; }
+  .para { position: absolute; margin: 0; font-size: 17px; line-height: 1.5; transition: opacity .5s; }
+  .para span { transition: background-color 1.6s ease; }
+  .para i.w, .txt i.w { font-style: normal; }
+  .wd { white-space: pre; line-height: normal; overflow: visible !important; }
+  .wd.core { font-weight: 700; }
+  .wd.hl { background-color: var(--y); }
+  /* a folder, drawn as a desktop folder with its name under it. Double-click opens a window of its files as
+     icons. Pute turns the window to a list. A folder has no ranking, so every file's name is marked, all alike */
+  .fold { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: default; user-select: none; transition: opacity .3s; }
+  .fold svg { width: 128px; display: block; }
+  .fold .nm, .file .nm { padding: 1px 6px; border-radius: 4px; line-height: 1.3; }
+  .fold .nm { font-size: 13px; font-weight: 700; }
+  .fold.sel .nm { background: #1e1cbd; color: #fff; }
+  .fold.sel svg { opacity: .8; }
+  #A.open .fold { opacity: 0; pointer-events: none; }
+  .win { position: absolute; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 22px 60px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .12);
+    opacity: 0; transform: scale(.15); pointer-events: none; transition: opacity .35s, transform .55s cubic-bezier(.2, .8, .2, 1); }
+  #A.open .win { opacity: 1; transform: none; pointer-events: auto; }
+  #A.sheets .win { opacity: 0; transform: scale(.97); }
+  .bar { height: 30px; background: var(--g); display: flex; align-items: center; gap: 7px; padding: 0 11px; font-size: 12px; font-weight: 700; }
+  .bar b { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .bar b:nth-child(1) { background: var(--o); cursor: pointer; } .bar b:nth-child(2) { background: var(--y); } .bar b:nth-child(3) { background: #59dc12; }
+  .bar span { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+  .hdr { display: none; position: absolute; left: 0; right: 0; top: 30px; height: 26px; padding: 0 14px 0 40px; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--g); }
+  #A.list .hdr { display: flex; }
+  .path { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; padding: 0 12px; display: flex; align-items: center; font-size: 11px; color: var(--g); background: #fff; }
+  .file { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; text-align: center; z-index: 2; overflow: visible !important; }
+  .file .ic { width: var(--icw, 48px); height: calc(var(--icw, 48px) * 1.25); flex: none; transition: width 1.2s, height 1.2s; }
+  .file .ic svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .3)); }
+  .file .nm { max-width: 100%; overflow-wrap: anywhere; transition: background-color 1.6s ease; }
+  .file .kd { display: none; margin-left: auto; color: var(--g); white-space: nowrap; }
+  .file.hl .nm { background: var(--y); }
+  #A.list .file { flex-direction: row; justify-content: flex-start; text-align: left; gap: 9px; padding: 0 14px; }
+  #A.list .file .kd { display: block; }
+  #A.list .file .nm { overflow-wrap: normal; white-space: nowrap; }
+  /* the scenes. Every item is a thing with a material, paper with grain, a print, a sticky note, a window */
+  :root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .it { box-sizing: border-box; transition: left 1.2s, top 1.2s, width 1.2s, height 1.2s, font-size 1.2s, transform 1.2s, opacity .6s, background-color 1.6s, color 1.6s !important;
+    transition-timing-function: cubic-bezier(.6, 0, .2, 1) !important; }
+  .it::after { content: ""; position: absolute; inset: 0; background: var(--y); mix-blend-mode: multiply; opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
+  .it.hl::after { opacity: 1; }
+  .it.flat::after { display: none; }
+  .it.flat.hl { background-color: var(--y) !important; color: #000 !important; }
+  .sd { box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 8px 20px rgba(0, 0, 0, .16); }
+  .img { background: #fff 50% 50% / contain no-repeat; }
+  .paper { background: var(--grain), #fff; padding: .6em .7em; line-height: 1.3; }
+  .paper p { margin: 0; }
+  .note { font-weight: 700; line-height: 1.15; }
+  .lined { background-image: var(--grain), repeating-linear-gradient(transparent 0 calc(1.3em - 1px), rgba(162, 176, 243, .8) calc(1.3em - 1px) 1.3em); background-position: 0 .6em; }
+  .sticky { background: var(--grain), #ffb1f4; padding: .6em; font-weight: 700; line-height: 1.15; box-shadow: 0 10px 12px -8px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .1); }
+  .brow { background: #fff; border-radius: 5px; }
+  /* in a deck every work is shown whole on its slide, never cropped */
+  #A.deckm .img { background-size: contain; background-color: #fff; }
+  #A.deckm .brow .v { background-size: contain; }
+  .brow .a { position: absolute; left: 0; right: 0; top: 0; height: 10%; background: var(--g); display: flex; align-items: center; gap: 4%; padding-left: 3%; }
+  .brow .a b { width: 3.5%; aspect-ratio: 1; border-radius: 50%; background: #fff; }
+  .brow .v { position: absolute; left: 0; right: 0; top: 10%; bottom: 0; background: #fff 50% 50% / contain no-repeat; }
+  .folderi { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; overflow: visible !important; }
+  .folderi svg { width: 100%; display: block; }
+  /* a table, as a spreadsheet. Rows of grey, the header black. As a chart the words leave the rows and they stand as bars */
+  .row { display: flex; align-items: center; background: var(--g); }
+  .row span { flex: 1; padding: 0 .8em; transition: opacity .4s; white-space: nowrap; }
+  .row.hd { background: #000; color: #fff; font-weight: 700; }
+  #A.bars .row span { opacity: 0; }
+  /* a web page in its window */
+  .chrome { background: var(--g); display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .chrome b { width: 9px; height: 9px; border-radius: 50%; background: #fff; flex: none; }
+  .chrome span { margin-left: 12px; }
+  #A.qrm .chrome { justify-content: center; } #A.qrm .chrome b { display: none; } #A.qrm .chrome span { margin: 0; }
+  .title { font-weight: 700; line-height: 1.05; display: flex; align-items: center; white-space: nowrap; }
+  #A.bm .title { padding-left: 2.3em; border-radius: 13px; background-color: var(--g); }
+  .navl b { background: #000; color: #fff; padding: 0 .3em; }
+  .copy { line-height: 1.4; }
+  .ph { background: #fff url(albion-front.webp) 50% 50% / contain no-repeat; }
+  .btn2 { background: #000; color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .ad { background: #ffb1f4; display: flex; align-items: center; gap: .6em; padding: 0 1em; }
+  .ad b { background: #000; color: #fff; padding: 0 .3em; font-size: .7em; }
+  .cookie { background: #000; color: #fff; padding: .7em .9em; line-height: 1.35; }
+  .cookie b { color: var(--y); }
+  .foot { color: var(--g); }
+  /* a conversation, as messages */
+  .bub { padding: 0 .85em; display: flex; align-items: center; border-radius: 1.1em; white-space: nowrap; }
+  .bub.me { background: #1e1cbd; color: #fff; }
+  .bub.them { background: var(--g); }
+  .bub .d { display: none; }
+  #A.todo .bub .m { display: none; } #A.todo .bub .d { display: block; }
+  #A.todo .bub.hl { border-radius: 0; padding-left: 2.4em; }
+  #A.todo .bub.hl::before { content: ""; position: absolute; left: .8em; top: 50%; width: .9em; height: .9em; margin-top: -.45em; background: #000; }
+  /* a typeface, its capitals */
+  .gt { display: grid; place-items: center; font-weight: 700; line-height: 1; }
+  .tname { font-weight: 700; }
+  .t.mid { text-align: center; }
+  /* a business card. Thick white stock, the argument printed on it rather than a note lying on it */
+  .panel.cardp { background: var(--grain), #fff; border-radius: 3px; }
+  #A.cardm .note { background: transparent; box-shadow: none; }
+  /* a print-out. Paper grain, and the photograph printed in grey */
+  #A.printm .panel { background: var(--grain), #fff; border-radius: 0; }
+  #A.printm .ph { filter: grayscale(1); }
+  /* a calendar. The kept messages close up into one event block */
+  #A.invite .bub { border-radius: 0; white-space: normal; padding: 0 .9em; }
+  #A.invite .bub .m { display: none; } #A.invite .bub .d { display: block; }
+  #A.invite .bub.hl:nth-child(4) { font-weight: 700; }
+  /* a keyboard. Aluminium-grey body, white keys, only the P has a face */
+  .panel.kbdp { background: var(--g); border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .5); }
+  #A.kbd .gt { background: #fff; color: transparent; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+  #A.kbd .gt.hl { background-color: var(--y) !important; color: #000 !important; }
+  .t.key { background: #fff; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); font-weight: 400; color: var(--g); display: flex; align-items: flex-end; padding: 0 0 .5em .6em; box-sizing: border-box; }
+  /* a stamp. Pink paper, the edge bitten into perforations */
+  .panel.stampp { background: #ffb1f4;
+    -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px) -8px -8px / 16px 16px, linear-gradient(#000, #000) 7px 7px / calc(100% - 14px) calc(100% - 14px) no-repeat;
+    mask: radial-gradient(circle, transparent 5px, #000 5.5px) -8px -8px / 16px 16px, linear-gradient(#000, #000) 7px 7px / calc(100% - 14px) calc(100% - 14px) no-repeat; }
+  .t.rule { background: #000; }
+  .t.av { background: #000; color: #fff; border-radius: 50%; display: grid; place-items: center; }
+  .t.img { background: #fff url(assets/woodcut-bar.webp) 50% 50% / contain no-repeat; }
+  .t.muted { color: var(--g); }
+  .panel.news { background: var(--grain), #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 10px 26px rgba(0, 0, 0, .16); }
+  .t.fav { background: #000; color: #fff; display: grid; place-items: center; border-radius: 3px; }
+  .t.wbar { background: var(--g); display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 6px 6px 0 0; }
+  .t.wbar b { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+  .t.wbar span { margin-left: 10px; font-weight: 400; }
+  .t.qr svg { width: 100%; height: 100%; display: block; }
+  .t.rbub { background: #1e1cbd; color: #fff; padding: .5em .8em; border-radius: 1em; line-height: 1.25; font-weight: 400; }
+  /* an image. First the picture turns yellow all over, the press stays dark. Then it is set into another medium,
+     a poster, a web banner, a postcard, or only a sentence */
+  .art { background: url(albion-front.webp) 50% 50% / contain no-repeat; transition: left 1.2s, top 1.2s, width 1.2s, height 1.2s, opacity .6s !important;
+    transition-timing-function: cubic-bezier(.6, 0, .2, 1) !important; }
+  .art::after { content: ""; position: absolute; inset: 0; background: var(--y); mix-blend-mode: multiply; opacity: 0; transition: opacity 1.6s ease; }
+  .art.hl::after { opacity: 1; }
+  .panel { opacity: 0; transition: left 1.2s, top 1.2s, width 1.2s, height 1.2s, opacity .5s !important; transition-timing-function: cubic-bezier(.6, 0, .2, 1) !important; }
+  .panel.on { opacity: 1; }
+  .panel.y { background: var(--y); }
+  .panel.pcard { background: #fff; border-radius: 6px; box-shadow: 0 16px 44px rgba(0, 0, 0, .2), 0 2px 6px rgba(0, 0, 0, .1); padding: 0; }
+  .t { position: absolute; margin: 0; font-weight: 700; line-height: 1; opacity: 0; transition: opacity .6s ease; z-index: 3; }
+  .t.on { opacity: 1; transition-delay: 1s; }
+  .t.small { font-weight: 400; line-height: 1.35; }
+  .t.btn { background: #000; color: #fff; padding: .7em 1.1em; }
+  .t.stamp { background: #ffb1f4; display: grid; place-items: center; font-size: 22px; }
+  .t.rule { background: var(--g); height: 2px; }
+  .t.cap { line-height: 1.25; }
+  .t.cap span { background: var(--y); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 .12em; }
+</style>
+</head>
+<body>
+<h1 class="hw" id="hw" aria-hidden="true"><s><svg class="lw" viewBox="0 -700 2023 700" style="width:2.0692em;height:.716em" aria-hidden="true"><path fill-rule="nonzero" d="M523 -589.1A260 260 0 0 0 50 -440L50 -260A260 260 0 0 0 523 -110.9L408.3 -175.1A120 148 0 0 1 190 -260L190 -440A120 148 0 0 1 408.3 -524.9Z"/><path fill-rule="evenodd" d="M623 -440A270 260 0 0 1 1163 -440L1163 -260A270 260 0 0 1 623 -260Z M763 -440A130 148 0 0 1 1023 -440L1023 -260A130 148 0 0 1 763 -260Z"/><path fill-rule="nonzero" d="M1273 0L1273 -700L1448 -700L1623 -250L1798 -700L1973 -700L1973 0L1833 0L1833 -480L1678 -110L1568 -110L1413 -480L1413 0Z"/></svg></s><span id="pu"><svg class="lw" viewBox="0 -700 2441 700" style="width:2.4968em;height:.716em" aria-hidden="true"><path fill-rule="nonzero" d="M64 -700L204 -700L204 0L64 0Z"/><path fill-rule="evenodd" d="M134 -700L334 -700A200 205 0 0 1 334 -290L134 -290Z M204 -588L334 -588A60 93 0 0 1 334 -402L204 -402Z"/><path fill-rule="nonzero" d="M632 -700L772 -700L772 -258L632 -258Z"/><path fill-rule="nonzero" d="M1012 -700L1152 -700L1152 -258L1012 -258Z"/><path fill-rule="evenodd" d="M632 -260A260 260 0 0 0 1152 -260Z M772 -260A120 148 0 0 0 1012 -260Z"/><path fill-rule="nonzero" d="M1279 -700L1839 -700L1839 -588L1279 -588Z"/><path fill-rule="nonzero" d="M1489 -590L1629 -590L1629 0L1489 0Z"/><path fill-rule="nonzero" d="M1972 -700L2112 -700L2112 0L1972 0Z"/><path fill-rule="nonzero" d="M2110 -700L2392 -700L2392 -588L2110 -588Z"/><path fill-rule="nonzero" d="M2110 -404L2337 -404L2337 -292L2110 -292Z"/><path fill-rule="nonzero" d="M2110 -112L2412 -112L2412 0L2110 0Z"/></svg></span></h1>
+<button class="go" id="go" type="button" aria-label="pute"><svg class="lw" viewBox="0 -700 2441 700" style="width:2.4968em;height:.716em" aria-hidden="true"><path fill-rule="nonzero" d="M64 -700L204 -700L204 0L64 0Z"/><path fill-rule="evenodd" d="M134 -700L334 -700A200 205 0 0 1 334 -290L134 -290Z M204 -588L334 -588A60 93 0 0 1 334 -402L204 -402Z"/><path fill-rule="nonzero" d="M632 -700L772 -700L772 -258L632 -258Z"/><path fill-rule="nonzero" d="M1012 -700L1152 -700L1152 -258L1012 -258Z"/><path fill-rule="evenodd" d="M632 -260A260 260 0 0 0 1152 -260Z M772 -260A120 148 0 0 0 1012 -260Z"/><path fill-rule="nonzero" d="M1279 -700L1839 -700L1839 -588L1279 -588Z"/><path fill-rule="nonzero" d="M1489 -590L1629 -590L1629 0L1489 0Z"/><path fill-rule="nonzero" d="M1972 -700L2112 -700L2112 0L1972 0Z"/><path fill-rule="nonzero" d="M2110 -700L2392 -700L2392 -588L2110 -588Z"/><path fill-rule="nonzero" d="M2110 -404L2337 -404L2337 -292L2110 -292Z"/><path fill-rule="nonzero" d="M2110 -112L2412 -112L2412 0L2110 0Z"/></svg></button>
+<div class="top" id="top">
+  <div class="fld" id="fin"><input aria-label="Input, what is puted" placeholder="what is puted" autocomplete="off" spellcheck="false"><ul class="menu"></ul></div>
+  <div class="arrow" aria-hidden="true">&rarr;</div>
+  <div class="fld" id="fout"><input aria-label="Output, what it becomes" placeholder="what it becomes" autocomplete="off" spellcheck="false"><ul class="menu"></ul></div>
+</div>
+<main class="io" id="io">
+  <section class="box"><div class="view" id="A"></div></section>
+</main>
+<script>
+(() => {
+const q = new URLSearchParams(location.search), embed = q.has("fs");
+if (embed) document.documentElement.classList.add("embed");
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const hw = $("hw"), com = hw.querySelector("s"), go = $("go"), io = $("io");
+const W = innerWidth, H = innerHeight;
+const FS = embed ? +q.get("fs") : Math.min(144, W / 7), X = embed ? +q.get("x") : 32, T = embed ? +q.get("t") : H - FS * 1.25;
+hw.style.cssText = `font-size:${FS}px;left:${X}px;top:${T}px`;
+
+// what can be puted, and what each can become
+const FILES = ["argument.txt", "proposal.pdf", "pute-machine.html", "P-Verbs.otf", "poster-03.png", "press-test.mov",
+  "draft-final-final.docx", "Screenshot 2026-11-02.png", "untitled folder", "notes wk03.md", "todo.txt", "poster-03 copy.png"];
+// each file's kind, and the colour of the badge on its icon
+const KIND = { txt: ["Plain Text", "#a4a8ab", "#000"], pdf: ["PDF Document", "#f65720", "#fff"], html: ["HTML", "#1e1cbd", "#fff"], otf: ["Font", "#000", "#fff"],
+  png: ["PNG Image", "#59dc12", "#000"], mov: ["Movie", "#ffb1f4", "#000"], docx: ["Word Document", "#a2b0f3", "#000"], md: ["Markdown", "#a4a8ab", "#000"] };
+const FOLDER_SVG = `<svg viewBox="0 0 64 50" aria-hidden="true"><path d="M2 7a4 4 0 0 1 4-4h15.5a4 4 0 0 1 2.8 1.2L28 8h30a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#1e1cbd"/><path d="M2 16a4 4 0 0 1 4-4h52a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="#a2b0f3"/></svg>`;
+function icon(n) {
+  const ext = (n.match(/\.(\w+)$/) || [])[1];
+  if (!ext) return FOLDER_SVG.replace('viewBox="0 0 64 50"', 'viewBox="0 -7 64 64"');
+  const [, bg, fg] = KIND[ext] || KIND.txt;
+  return `<svg viewBox="0 0 40 50" aria-hidden="true"><path d="M4 1h22l12 12v34a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#fff"/><path d="M26 1v10a2 2 0 0 0 2 2h10z" fill="#a4a8ab"/><rect x="5" y="31" width="30" height="11" rx="2" fill="${bg}"/><text x="20" y="39.4" font-size="7.6" font-weight="700" text-anchor="middle" fill="${fg}" font-family="Arial">${ext.toUpperCase()}</text></svg>`;
+}
+const kindOf = n => { const ext = (n.match(/\.(\w+)$/) || [])[1]; return ext ? (KIND[ext] || KIND.txt)[0] : "Folder"; };
+// the window the folder opens into, centred on the monitor
+function WIN() { const { W, H } = mon(), w = Math.min(660, W * .76), h = Math.min(450, H * .86); return { x: (W - w) / 2, y: (H - h) / 2, w, h }; }
+const PARA = ["The project began as a list of every verb that starts with P.", "It grew into a website, then posters, then a press.",
+  "Somewhere along the way it became a typeface too.", "Each new part made the last one harder to finish.",
+  "Most of them were made fast, with a machine doing the work.", "Only one of them is a claim I can make in my own words."];
+const IN = {
+  project: { name: "a project", kind: "scene", outs: ["portfolio", "deck", "website", "card"] },
+  folder: { name: "a folder", kind: "folder", outs: ["list", "files"] },
+  paragraph: { name: "a paragraph", kind: "text", core: 5, outs: ["argument", "abstract", "headline", "post", "slide"] },
+  image: { name: "an image", kind: "photo", outs: ["poster", "banner", "postcard", "caption", "stamp"] },
+  table: { name: "a table", kind: "scene", outs: ["chart", "number"] },
+  webpage: { name: "a web page", kind: "scene", outs: ["bookmark", "qr", "print"] },
+  conversation: { name: "a conversation", kind: "scene", outs: ["reply", "todo", "invite"] },
+  typeface: { name: "a typeface", kind: "scene", outs: ["glyph", "word", "keyboard"] }
+};
+const NAME = { card: "a business card", stamp: "a stamp", print: "a print-out", invite: "a calendar invite", keyboard: "a keyboard", headline: "a headline", post: "a post", slide: "a slide", deck: "a deck", website: "a website", chart: "a chart", number: "one number", bookmark: "a bookmark", qr: "a QR code", reply: "a reply", todo: "a to-do list", glyph: "one glyph", word: "a word", list: "a list", files: "the files", portfolio: "a portfolio", poster: "a poster", line: "one line", argument: "an argument", abstract: "an abstract", postcard: "a postcard", caption: "a caption", banner: "a banner" };
+// what each output keeps beside the core. The rest is not thrown away, it goes small
+const KEEP = { portfolio: [1, 4, 6], poster: [3], line: [], argument: [], abstract: [0, 4] };
+// a choice is one of the set ones, or anything typed. A typed input has no parts yet, so it stands as one block
+let inK = "project", outK = "portfolio", inFree = "", outFree = "";
+const inName = () => inK ? IN[inK].name : inFree, outName = () => outK ? NAME[outK] : outFree;
+const outKeys = () => inK ? IN[inK].outs : Object.keys(NAME);
+
+const A = $("A");
+// every picture keeps its own proportions. A box given to a picture shrinks to the picture's shape, centred in it,
+// so the picture is rescaled whole and never cropped
+const AR = { "albion-front.webp": 1334 / 2000, "assets/grid.webp": 640 / 427, "assets/poster-53.webp": .8, "assets/poster-press.webp": .8, "assets/poster-pute.webp": .8,
+  "assets/ring.webp": 1, "assets/woodcut-bar.webp": 1, "assets/woodcut-wine.webp": 1 };
+const shape = (el, r) => { const a = +el.dataset.ar; if (!a || !r.w || !r.h) return r; let w = r.w, h = r.h; if (w / h > a) w = h * a; else h = w / a;
+  return { ...r, l: r.l + (r.w - w) / 2, t: r.t + (r.h - h) / 2, w, h }; };
+const put = (el, r) => { r = shape(el, r); for (const k of ["left", "top", "width", "height"]) if (r[k[0]] != null) el.style[k] = Math.round(r[k[0]]) + "px"; if (r.f) el.style.fontSize = r.f + "px"; if (r.ic) el.style.setProperty("--icw", r.ic + "px");
+  if (r.rot != null) el.style.transform = r.rot ? `rotate(${r.rot}deg)` : "none"; if (r.o != null) el.style.opacity = r.o; if (r.z != null) el.style.zIndex = r.z; };
+const mon = () => ({ W: A.clientWidth, H: A.clientHeight });
+// how tall a run of text is at a width and size, so text blocks can be stacked
+// a sentence as words, each carrying its own space, so the words can leave the paragraph one by one
+const wordsOf = t => t.split(" ").map(w => `<i class="w">${esc(w)} </i>`).join("");
+// where each word of a sentence lands when the sentence is set at r, found by setting it there unseen
+function wordsAt(i, r, bold) {
+  const m = document.createElement("div"); m.className = "txt" + (bold ? " core" : "");
+  m.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${r.w}px;font-size:${r.f}px`; m.innerHTML = wordsOf(PARA[i]); A.appendChild(m);
+  const b = m.getBoundingClientRect(), out = [...m.children].map(w => { const q = w.getBoundingClientRect(); return { l: r.l + q.left - b.left, t: r.t + q.top - b.top, f: r.f }; });
+  m.remove(); return out;
+}
+function tall(text, w, f, bold) { const m = document.createElement("div"); m.className = "txt" + (bold ? " core" : ""); m.style.cssText = `position:absolute;visibility:hidden;width:${w}px;font-size:${f}px`; m.textContent = text; A.appendChild(m); const h = m.offsetHeight; m.remove(); return h; }
+// a grid of small blocks, for what is kept but not needed
+function smalls(ids, x, y, w, h, cols, f, gap = 4) {
+  const rows = Math.max(1, Math.ceil(ids.length / cols)), cw = (w - gap * (cols - 1)) / cols, ch = (h - gap * (rows - 1)) / rows, out = {};
+  ids.forEach((id, i) => out[id] = { l: x + (i % cols) * (cw + gap), t: y + Math.floor(i / cols) * (ch + gap), w: cw, h: ch, f }); return out;
+}
+
+// the input forms
+function render() {
+  stop();
+  const { W, H } = mon(), kind = inK ? IN[inK].kind : "free";
+  A.className = "view"; delete A.dataset.puted;
+  if (kind === "scene") scene(SCN[inK]);
+  else if (kind === "folder") {
+    const { W, H } = mon(), wn = WIN(), cx = W / 2, cy = H / 2;
+    A.innerHTML = `<div class="fold" tabindex="0" aria-label="P-Verbs folder, double-click to open">${FOLDER_SVG}<span class="nm">P-Verbs</span></div>
+      <div class="win"><div class="bar"><b title="Close"></b><b></b><b></b><span>P-Verbs</span></div><div class="hdr"><span>Name</span><span>Kind</span></div>
+      <div class="path">Macintosh HD &rsaquo; Users &rsaquo; P &rsaquo; VIS 2489 &rsaquo; P-Verbs</div></div>` +
+      FILES.map((n, i) => `<div class="pt abs file" data-i="${i}"><i class="ic">${icon(n)}</i><span class="nm">${esc(n)}</span><span class="kd">${kindOf(n)}</span></div>`).join("");
+    const fold = A.querySelector(".fold"), win = A.querySelector(".win");
+    fold.style.left = cx - 80 + "px"; fold.style.width = "160px"; fold.style.top = cy - 60 + "px";
+    put(win, { l: wn.x, t: wn.y, w: wn.w, h: wn.h }); win.style.transformOrigin = `${cx - wn.x}px ${cy - wn.y}px`;
+    // the files wait inside the folder, unseen, and come out of it when it opens
+    A.querySelectorAll(".file").forEach(el => { put(el, { l: cx - 20, t: cy - 25, w: 40, h: 50 }); el.style.opacity = "0"; el.style.setProperty("--icw", "12px"); });
+    fold.addEventListener("click", () => fold.classList.add("sel"));
+    fold.addEventListener("dblclick", openF);
+    fold.addEventListener("keydown", e => { if (e.key === " ") { e.preventDefault(); openF(); } });
+    win.querySelector(".bar b").addEventListener("click", () => { if (!runT) render(); });
+  } else if (kind === "text") {
+    A.innerHTML = `<p class="para">${PARA.map((p, i) => `<span data-i="${i}">${wordsOf(p)}</span>`).join("")}</p>`;
+    const para = A.firstChild, w = Math.min(560, W * .7); para.style.width = w + "px"; para.style.left = (W - w) / 2 + "px"; para.style.top = (H - para.offsetHeight) / 2 + "px";
+  } else if (kind === "photo") {
+    A.innerHTML = `<div class="pt abs panel"></div><div class="pt abs art" data-ar="${1334 / 2000}" role="img" aria-label="An Albion hand press"></div>`;
+    const h = H * .86, w = h * 2 / 3; put(A.querySelector(".art"), { l: (W - w) / 2, t: (H - h) / 2, w, h }); put(A.firstChild, { l: (W - w) / 2, t: (H - h) / 2, w, h });
+  } else {
+    A.innerHTML = `<div class="pt abs card" data-i="0">${esc(inFree)}</div>`;
+    const w = Math.min(420, W * .6); put(A.firstChild, { l: (W - w) / 2, t: H / 2 - 50, w, h: 100, f: 22 });
+  }
+  fields();
+}
+// double-click the folder and it opens into a window of icons
+function openF() {
+  if (A.classList.contains("open") || !A.querySelector(".fold")) return;
+  A.classList.add("open");
+  const r = layout("folder", "icons", 0, FILES.map((_, i) => i));
+  A.querySelectorAll(".file").forEach((el, i) => { el.style.opacity = "1"; put(el, r[i]); });
+}
+// the fields show what is chosen, unless someone is typing in them
+function fields() { for (const [f, n] of [[fin, inName()], [fout, outName()]]) { const t = f.querySelector("input"); if (document.activeElement !== t) t.value = n; } }
+// a new input is a new thing, so it starts fresh. The same input keeps whatever state it is in
+function setIn(k, free = "") {
+  if (k === inK && free === inFree) return fields();
+  clearTimeout(revT); revT = null; pend = false;
+  inK = k; inFree = free; if (k && !IN[k].outs.includes(outK) && !outFree) outK = IN[k].outs[0]; render();
+}
+// a new output for the same input. If it has been puted, the result runs back to the input as it was,
+// and the next pute starts from the whole thing again
+function setOut(k, free = "") {
+  if (k === outK && free === outFree) return fields();
+  outK = k; outFree = free; fields();
+  if (A.dataset.puted) unpute();
+}
+
+// the fields. Clicking one lists what is set, typing narrows the list, and Enter takes what is typed as it is
+const fin = $("fin"), fout = $("fout");
+function field(f, opts, pick) {
+  const t = f.querySelector("input"), m = f.querySelector(".menu");
+  const list = () => { const v = t.value.trim().toLowerCase(), all = opts(), sel = all.filter(([, n]) => !v || n.toLowerCase().includes(v) || t.dataset.fresh);
+    m.innerHTML = sel.map(([k, n]) => `<li data-k="${k}">${esc(n)}</li>`).join("") + (v && !sel.length ? `<li class="note">Nothing by that name</li>` : "");
+    f.classList.toggle("open", !!m.children.length); };
+  const commit = () => { const v = t.value.trim(); if (!v) return fields(); const hit = opts().find(([, n]) => n.toLowerCase() === v.toLowerCase()); const near = hit || opts().find(([, n]) => n.toLowerCase().includes(v.toLowerCase())); near ? pick(near[0]) : render(); };
+  t.addEventListener("focus", () => { t.dataset.fresh = 1; t.select(); list(); });
+  t.addEventListener("input", () => { delete t.dataset.fresh; list(); });
+  t.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); commit(); f.dataset.skip = 1; t.blur(); pute(); } else if (e.key === "Escape") { t.blur(); } });
+  t.addEventListener("blur", () => setTimeout(() => { f.classList.remove("open"); if (f.dataset.skip) { delete f.dataset.skip; delete t.dataset.fresh; return; } delete t.dataset.fresh; if (!f.dataset.picked) commit(); delete f.dataset.picked; fields(); }, 120));
+  m.addEventListener("mousedown", e => { const li = e.target.closest("li[data-k]"); if (!li) return; e.preventDefault(); f.dataset.picked = 1; pick(li.dataset.k); t.blur(); });
+}
+field(fin, () => Object.entries(IN).map(([k, v]) => [k, v.name]), (k, free) => setIn(k, free));
+field(fout, () => outKeys().map(k => [k, NAME[k]]), (k, free) => setOut(k, free));
+
+// the monitor fills the stage, and the input, the output and the button sit in one row along its foot.
+// The stage reaches .3em below the headword, where the sound and the forms are, so the row stops above that
+// On a narrow stage the fields would be squeezed beside the button, so they take a row of their own above it
+const narrow = innerWidth < 600; if (narrow) document.documentElement.classList.add("narrow");
+const PAD = narrow ? 0 : 24, FOOT = embed ? FS * .3 + 20 : 24, top = $("top");
+go.style.right = PAD + "px"; go.style.bottom = FOOT + "px";
+io.style.left = Math.max(0, X) + "px"; io.style.right = PAD + "px"; io.style.top = (narrow ? 0 : PAD) + "px";
+top.style.left = Math.max(0, X) + "px";
+if (narrow) {
+  const fh = 36; top.style.right = "0px"; top.style.height = fh + "px"; top.style.bottom = FOOT + go.offsetHeight + 8 + "px";
+  io.style.bottom = FOOT + go.offsetHeight + 8 + fh + 12 + "px";
+} else {
+  // the fields share the button's row, and stop short of it
+  top.style.bottom = FOOT + "px"; top.style.height = go.offsetHeight + "px"; top.style.right = PAD + go.offsetWidth + 28 + "px";
+  io.style.bottom = FOOT + go.offsetHeight + 20 + "px";
+}
+
+// the move. com fades, then pute shrinks and leaps onto the button, which takes over from it
+const ease = "cubic-bezier(.6,0,.2,1)";
+const bs = go.querySelector(".lw").getBoundingClientRect(), ps = $("pu").querySelector(".lw").getBoundingClientRect(), k = bs.height / ps.height;
+// pute's letters land where the button's letters are, so the word never seems to change
+const tx = bs.left - X - (ps.left - X) * k, ty = bs.top - T - (ps.top - T) * k;
+const land = () => {
+  go.classList.add("on"); go.animate([{ backgroundColor: "rgba(0,0,0,0)", color: "#000" }, { backgroundColor: "#000", color: "#fff" }], { duration: 300, easing: "ease-out" });
+  hw.style.visibility = "hidden";
+  render();
+  for (const el of [io, top]) el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: "ease-out", fill: "forwards" });
+};
+// ?arrive, the page has already shrunk the last view into the button's corner. No headword here, the button
+// takes over when the page says the shrink has landed
+if (q.has("arrive")) {
+  hw.style.visibility = "hidden";
+  let done = false; const once = () => { if (!done) { done = true; land(); } };
+  addEventListener("message", e => { if (e.data && e.data.pute === "arrive") once(); });
+  setTimeout(once, 1500);
+} else {
+  com.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-out", fill: "forwards" });
+  hw.animate([{ transform: "none" }, { transform: `translate(${tx}px, ${ty}px) scale(${k})` }], { delay: 350, duration: 800, easing: ease, fill: "forwards" }).finished.then(land);
+}
+// leaving, on the Pute page. The fields and boxes go, the button gives its letters back, and pute grows from the
+// button to the headword, where the next view starts. Then the page is told
+addEventListener("message", e => {
+  if (!e.data || e.data.pute !== "leave") return;
+  stop();
+  for (const el of [io, top]) el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 250, easing: "ease-out", fill: "forwards" });
+  // the button's letters hand over to the headword at once, its black fades behind them as they set off
+  go.animate([{ backgroundColor: getComputedStyle(go).backgroundColor, color: "rgba(0,0,0,0)" }, { backgroundColor: "rgba(0,0,0,0)", color: "rgba(0,0,0,0)" }], { duration: 200, easing: "ease-out", fill: "forwards" });
+  com.getAnimations().forEach(a => a.cancel()); com.style.opacity = "0";
+  hw.getAnimations().forEach(a => a.cancel()); hw.style.visibility = "visible"; hw.style.zIndex = "20";
+  hw.animate([{ transform: `translate(${tx}px, ${ty}px) scale(${k})`, color: "#fff" }, { color: "#000", offset: .25 }, { transform: "none", color: "#000" }], { duration: 750, easing: ease, fill: "forwards" })
+    .finished.then(() => window.parent.postMessage({ into: "left" }, "*"));
+});
+// pute. what matters fades to yellow, all of each part at once, and then the whole thing is laid out again in the
+// output's form. The core is large and first, what the output keeps is beside it, the rest goes small
+let runT = null, runT2 = null, tok = 0;
+function stop() { clearTimeout(runT); clearTimeout(runT2); runT = null; tok++; go.disabled = false; }
+// ---------- scenes. Each input is a set of items with a form of their own. desk() lays them out as they arrive,
+// hl() names what turns yellow for an output, lay() sets every item, and any words or frames, into that output's form
+const FZ = { note: (w, h) => Math.min(w / 11, h / 5), gl: (w, h) => Math.min(w, h) * .8, po: w => w / 5.2, web: w => w / 11, sticky: w => w / 7.5,
+  notes: w => w / 12, todop: w => w / 10, gt: (w, h) => Math.min(w, h) * .74 };
+const fit = (el, r) => { if (r.f == null && r.w) { const k = el.dataset.k; r.f = FZ[k] ? FZ[k](r.w, r.h) : 12; } return r; };
+const tiny = (r, ids, x, y, s, gap = 6, o) => ids.forEach((i, k) => r[i] = { l: x + k * (s + gap), t: y, w: s, h: s, rot: 0, f: s / 8, o: o == null ? 1 : o });
+const gone = (r, ids, x, y) => ids.forEach(i => r[i] = { l: x, t: y, w: 0, h: 0, rot: 0, o: 0 });
+function arch(r, T, ids, x, y, H) { T.push({ cls: "small", html: "Archive", r: { l: x, t: y - 20, f: 11 } }); tiny(r, ids, x, y, H * .1, 8); }
+function qrSvg() {
+  let seed = 7, s = ""; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const fd = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) { if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue; if (rnd() < .5) s += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }
+  return `<svg viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true">${fd(0, 0) + fd(18, 0) + fd(0, 18)}${s}</svg>`;
+}
+const TB = [["Week", "Verb", "P-verbs"], ["01", "P", 41], ["02", "poke", 58], ["03", "pass", 73], ["04", "pair", 66], ["05", "predict", 90], ["06", "pend", 77], ["07", "press", 104], ["08", "pute", 73]];
+const MSG = [["me", "are you coming to the print shop tomorrow?", "Print shop, tomorrow"], ["them", "maybe, what time"], ["me", "we're setting the P posters at 10", "Set the P posters, 10am"],
+  ["them", "10 is early lol"], ["me", "bring the yellow ink if you still have it", "Bring the yellow ink"], ["them", "i think it's in the studio"],
+  ["me", "also the type case, the big P is missing", "Find the big P"], ["them", "ok"]];
+const SCN = {
+  // a project before it has a form. Everything on one desk, overlapping, at angles, of every medium
+  project: {
+    items: [["note paper sd", "<p>Pute, to cut away part of a thing by hand, and to answer for the cut.</p>"], ["img sd", "", "albion-front.webp"],
+      ["img sd", "", "assets/poster-pute.webp"], ["img sd", "", "assets/poster-press.webp"],
+      ["brow sd", `<i class="a"><b></b><b></b><b></b></i><i class="v" style="background-image:url(assets/ring.webp)"></i>`], ["img sd", "", "assets/woodcut-wine.webp"],
+      ["sticky sd", "fix the kerning on the P!!"], ["img sd", "", "assets/poster-53.webp"], ["img sd", "", "assets/woodcut-bar.webp"],
+      ["notes paper lined sd", "wk03 notes<br>pass, a stamp, a gate, a crossing that lowers its arm"], ["folderi", FOLDER_SVG + "<span>old</span>"],
+      ["img sd", "", "assets/grid.webp"], ["todop paper sd", "todo<br>&ndash; fix the nav<br>&ndash; print the poster<br>&ndash; sleep"]],
+    desk: (W, H) => [[.34, .3, .4, .26, -3], [.05, .05, .28, .42, 4], [.6, .05, .26, .325, -6], [.74, .4, .25, .31, 5], [.27, .62, .42, .3, -2], [.55, .68, .22, .22, 3],
+      [.48, .1, .18, .18, 8], [.02, .5, .22, .275, -7], [.84, .02, .2, .2, 6], [.18, .36, .26, .22, 7], [.88, .78, .14, .16, 0], [.4, .02, .24, .16, -3], [.57, .33, .2, .26, -4]]
+      .map(([x, y, w, h, rot], i) => { const s = Math.min(H, W * .62); return { l: x * W, t: y * H, w: w * s, h: h * s, rot, z: i === 0 ? 20 : i + 1 }; }),
+    hl: out => out === "card" ? [0, 2] : [0, 1, 2, 3, 4],
+    lay(out, W, H) {
+      const r = [], T = [], rest = [5, 6, 7, 8, 9, 10, 11, 12]; let panel;
+      if (out === "card") {
+        // the whole desk comes down to a card you can hand to someone. The poster is the mark, the argument is the line
+        const cw = Math.round(Math.min(W * .62, H * .62 * 1.75)), ch = Math.round(cw / 1.75), cx = (W - cw) / 2, cy = (H - ch) / 2;
+        gone(r, [1, 3, 4, ...rest], W / 2, H / 2);
+        r[2] = { l: cx + cw * .07, t: cy + ch * .12, w: ch * .3, h: ch * .375, rot: 0, z: 5 };
+        r[0] = { l: cx + cw * .07 - 8, t: cy + ch * .56, w: cw * .7, h: ch * .34, rot: 0, z: 5, f: ch * .068 };
+        T.push({ cls: "", html: "P-Verbs", r: { l: cx + cw * .07 + ch * .3 + 18, t: cy + ch * .14, f: ch * .1 } });
+        T.push({ cls: "small", html: "pute@p-verbs.site<br>VIS 2489, Fall 2026", r: { l: cx + cw * .07 + ch * .3 + 18, t: cy + ch * .14 + ch * .14, f: ch * .045 } });
+        return { r, T, panel: { l: cx, t: cy, w: cw, h: ch }, pc: "pcard cardp", mode: "cardm" };
+      }
+      if (out === "portfolio") {
+        // one page. The argument across the top as its title, four works under it, the rest in a small archive
+        r[0] = { l: W * .06, t: H * .05, w: W * .88, h: H * .2, rot: 0, f: H * .045 };
+        const kw = (W * .88 - 36) / 4; [1, 2, 3, 4].forEach((i, k) => r[i] = { l: W * .06 + k * (kw + 12), t: H * .3, w: kw, h: H * .44, rot: 0 });
+        arch(r, T, rest, W * .06, H * .84, H);
+      } else if (out === "deck") {
+        // a deck of slides, one thing to a slide, numbered, the argument first
+        const sw = (W * .9 - 32) / 3, sh = sw * 9 / 16;
+        [0, 1, 2, 3, 4].forEach((i, k) => { const row = k < 3 ? 0 : 1, col = row ? k - 3 : k, x = (row ? (W - 2 * sw - 16) / 2 : W * .05) + col * (sw + 16), y = H * .05 + row * (sh + 34);
+          r[i] = { l: x, t: y, w: sw, h: sh, rot: 0 }; T.push({ cls: "small", html: String(k + 1).padStart(2, "0"), r: { l: x, t: y + sh + 6, f: 11 } }); });
+        arch(r, T, rest, W * .05, H * .84, H);
+        return { r, T, mode: "deckm" };
+      } else {
+        // a website in its window. The argument is the header, the works are its sections, the rest sits in the footer
+        const px = W * .06, py = H * .03, pw = W * .88, ph = H * .9; panel = { l: px, t: py, w: pw, h: ph };
+        T.push({ cls: "wbar", html: "<b></b><b></b><b></b><span>p-verbs.site</span>", r: { l: px, t: py, w: pw, h: 26, f: 11 } });
+        T.push({ cls: "small", html: "<b>P</b>&emsp;Research&emsp;Library&emsp;Pute", r: { l: px + 20, t: py + 36, f: 12 } });
+        r[0] = { l: px + 20, t: py + 62, w: pw - 40, h: ph * .26, rot: 0, f: H * .04 };
+        const kw = (pw - 76) / 4; [1, 2, 3, 4].forEach((i, k) => r[i] = { l: px + 20 + k * (kw + 12), t: py + 76 + ph * .26, w: kw, h: ph * .36, rot: 0 });
+        tiny(r, rest, px + 20, py + ph - 44, 30, 6); T.push({ cls: "small", html: "&copy; P-Verbs", r: { l: px + pw - 110, t: py + ph - 34, f: 11 } });
+      }
+      return { r, T, panel };
+    }
+  },
+  // a table of numbers, the P-verbs made each week
+  table: {
+    items: TB.map((row, i) => [i ? "row flat" : "row hd", row.map(c => `<span>${c}</span>`).join("")]),
+    desk(W, H) { const tw = Math.min(W * .6, 460), y0 = (H - 9 * 37) / 2; return TB.map((_, i) => ({ l: (W - tw) / 2, t: y0 + i * 37, w: tw, h: 34, f: 14, rot: 0 })); },
+    hl: out => out === "chart" ? [7] : [1, 2, 3, 4, 5, 6, 7, 8],
+    lay(out, W, H) {
+      const r = [], T = []; gone(r, [0], W / 2, H * .9);
+      if (out === "chart") {
+        // each row stands up as a bar. The tallest week is the one that is marked
+        const bw = (W * .8 - 98) / 8, base = H * .82, mh = H * .62;
+        for (let i = 1; i < 9; i++) { const h = mh * TB[i][2] / 104, x = W * .1 + (i - 1) * (bw + 14); r[i] = { l: x, t: base - h, w: bw, h, rot: 0 };
+          T.push({ cls: "small", html: TB[i][1], r: { l: x, t: base + 8, f: 12 } }); T.push({ cls: "", html: String(TB[i][2]), r: { l: x, t: base - h - 20, f: 13 } }); }
+      } else {
+        // all of it comes to one number. The rows go small, a line along the foot
+        const x0 = (W - (8 * 14 + 7 * 5)) / 2, base = H * .92, mh = H * .14;
+        for (let i = 1; i < 9; i++) { const h = mh * TB[i][2] / 104; r[i] = { l: x0 + (i - 1) * 19, t: base - h, w: 14, h, rot: 0 }; }
+        T.push({ cls: "cap mid", html: "<span>582</span>", r: { l: 0, t: H * .14, w: W, f: H * .3 } });
+        T.push({ cls: "small mid", html: "P-verbs, in eight weeks", r: { l: 0, t: H * .14 + H * .38, w: W, f: 14 } });
+      }
+      return { r, T, mode: "bars" };
+    }
+  },
+  // a web page, all of it, the headline and the ads and the cookie notice
+  webpage: {
+    items: [["chrome flat", "<b></b><b></b><b></b><span>p-verbs.site/pute</span>"], ["navl", "<b>P</b>&emsp;Research&emsp;Library&emsp;Pute"], ["title flat", "P-Verbs, pute"], ["ph", ""],
+      ["copy", "To cut away part of a thing by hand, choosing each cut, so that what is left grows better, and to answer for the cut."], ["copy", "The past tense is puted, not put."],
+      ["btn2", "Read more"], ["ad", "<b>AD</b> Fonts, 50% off, this week only"], ["cookie", "We use cookies to improve your experience. <b>Accept all</b>"], ["foot", "&copy; P-Verbs 2026 &middot; Contact &middot; Privacy"]],
+    panel: (W, H) => ({ l: W * .14, t: H * .04, w: W * .72, h: H * .92 }),
+    desk(W, H) {
+      const px = W * .14, pw = W * .72, py = H * .04, ph = H * .92;
+      return [{ l: px, t: py, w: pw, h: 26, f: 11 }, { l: px + 18, t: py + 38, w: pw - 36, h: 20, f: 12 }, { l: px + 18, t: py + 72, w: pw * .56, h: 50, f: 40 },
+        { l: px + pw * .62, t: py + 72, w: pw * .34, h: ph * .42 }, { l: px + 18, t: py + 136, w: pw * .55, h: 80, f: 13 }, { l: px + 18, t: py + 222, w: pw * .55, h: 22, f: 13 },
+        { l: px + 18, t: py + 256, w: 110, h: 34, f: 13 }, { l: px + 18, t: py + ph * .63, w: pw - 36, h: ph * .12, f: 15 }, { l: px + pw * .48, t: py + ph - 116, w: pw * .48, h: 72, f: 12 },
+        { l: px + 18, t: py + ph - 30, w: pw * .45, h: 20, f: 11 }].map(r => ({ ...r, rot: 0 }));
+    },
+    hl: out => out === "bookmark" ? [2] : out === "print" ? [2, 3, 4, 5] : [0],
+    lay(out, W, H) {
+      const r = [], T = []; let panel, mode;
+      if (out === "bookmark") {
+        // the page closes to its title, one pill on a bar of bookmarks
+        const sx = W * .08, sy = H * .42, sw = W * .84; panel = { l: sx, t: sy, w: sw, h: 44 }; mode = "bm";
+        gone(r, [0, 1, 3, 4, 5, 6, 7, 8, 9], sx + 240, sy + 22);
+        r[2] = { l: sx + 128, t: sy + 9, w: 170, h: 26, f: 12, rot: 0 };
+        T.push({ cls: "fav", html: "P", r: { l: sx + 136, t: sy + 14, w: 16, h: 16, f: 10 } });
+        [["Mail", 16], ["Docs", 70], ["Maps", 318], ["Reading list", 372]].forEach(([n, x]) => T.push({ cls: "small", html: n, r: { l: sx + x, t: sy + 15, f: 12 } }));
+      } else if (out === "print") {
+        // printed on A4. The title, the picture and the words are kept. The nav, the button, the ad and the cookie notice
+        // are cut, and the printer adds its own header and footer
+        const ph = H * .94, pw = ph / 1.414, px = (W - pw) / 2, py = (H - ph) / 2, m = pw * .09, iw = pw - 2 * m;
+        panel = { l: px, t: py, w: pw, h: ph }; mode = "printm";
+        gone(r, [0, 1, 6, 7, 8, 9], W / 2, H / 2);
+        T.push({ cls: "small", html: "12/10/26, 10:04 AM", r: { l: px + 14, t: py + 10, f: 9 } });
+        T.push({ cls: "small", html: "P-Verbs, pute", r: { l: px + pw * .6, t: py + 10, f: 9 } });
+        T.push({ cls: "small", html: "https://p-verbs.site/pute", r: { l: px + 14, t: py + ph - 20, f: 9 } });
+        T.push({ cls: "small", html: "1/1", r: { l: px + pw - 30, t: py + ph - 20, f: 9 } });
+        r[2] = { l: px + m, t: py + ph * .07, w: iw, h: ph * .07, f: ph * .045, rot: 0 };
+        r[3] = { l: px + m, t: py + ph * .17, w: iw, h: iw * .62, rot: 0 };
+        r[4] = { l: px + m, t: py + ph * .2 + iw * .62, w: iw, h: ph * .1, f: ph * .019, rot: 0 };
+        r[5] = { l: px + m, t: py + ph * .31 + iw * .62, w: iw, h: ph * .04, f: ph * .019, rot: 0 };
+      } else {
+        // the page closes to its address, and the address to a square that a phone can read
+        // the square and its address together sit in the middle of the monitor
+        const y0 = Math.round((H - 284) / 2);
+        panel = { l: W / 2 - 120, t: y0, w: 240, h: 240 }; mode = "qrm";
+        gone(r, [1, 2, 3, 4, 5, 6, 7, 8, 9], W / 2, y0 + 120);
+        r[0] = { l: W / 2 - 120, t: y0 + 256, w: 240, h: 28, f: 12, rot: 0 };
+        T.push({ cls: "qr", html: qrSvg(), r: { l: W / 2 - 100, t: y0 + 20, w: 200, h: 200 } });
+      }
+      return { r, T, panel, mode };
+    }
+  },
+  // a conversation, two people and eight messages
+  conversation: {
+    items: MSG.map(([who, m, d]) => [`bub flat ${who}`, `<span class="m">${esc(m)}</span><span class="d">${esc(d || "")}</span>`]),
+    desk(W, H) { const cw = Math.min(480, W * .6), x0 = (W - cw) / 2;
+      return MSG.map(([who, m], i) => { const w = Math.min(cw * .82, 28 + m.length * 7.4); return { l: who === "me" ? x0 + cw - w : x0, t: H * .05 + i * 46, w, h: 36, f: 14, rot: 0 }; }); },
+    hl: out => out === "invite" ? [0, 2, 4] : [0, 2, 4, 6],
+    lay(out, W, H) {
+      const r = [], T = [], cw = Math.min(480, W * .6), x0 = (W - cw) / 2;
+      if (out === "invite") {
+        // the talk is cut to a time and a place. One day of a calendar, and the event set into its hours
+        const pw = Math.min(560, W * .7), ph = H * .9, px = (W - pw) / 2, py = (H - ph) / 2, hh = (ph - 90) / 6, gx = px + 74, gw = pw - 94;
+        T.push({ cls: "", html: "Thursday, December 11", r: { l: px + 22, t: py + 24, f: 22 } });
+        T.push({ cls: "small muted", html: "1 event &middot; 2 guests", r: { l: px + 22, t: py + 54, f: 12 } });
+        ["8 AM", "9 AM", "10 AM", "11 AM", "12 PM", "1 PM"].forEach((h, k) => { const y = py + 84 + k * hh;
+          T.push({ cls: "small muted", html: h, r: { l: px + 22, t: y - 7, f: 11 } }); T.push({ cls: "rule", html: "", r: { l: gx, t: y, w: gw, h: 1 } }); });
+        // the event runs from 10 to 12. What was asked becomes its title, its place and its note
+        const ey = py + 84 + 2 * hh + 2, eh = 2 * hh - 4;
+        r[2] = { l: gx, t: ey, w: gw, h: eh * .4, f: 18, rot: 0 };
+        r[0] = { l: gx, t: ey + eh * .4, w: gw, h: eh * .3, f: 13, rot: 0 };
+        r[4] = { l: gx, t: ey + eh * .7, w: gw, h: eh * .3, f: 13, rot: 0 };
+        [1, 3, 5, 6, 7].forEach(i => r[i] = { l: W / 2, t: H / 2, w: 0, h: 0, f: 6, rot: 0, o: 0 });
+        return { r, T, panel: { l: px, t: py, w: pw, h: ph }, mode: "invite" };
+      }
+      if (out === "reply") {
+        // the thread goes small and up, and one answer comes back for everything that was asked
+        MSG.forEach(([who, m], i) => { const w = Math.min(cw * .7, 18 + m.length * 5.1); r[i] = { l: who === "me" ? x0 + cw - w : x0, t: H * .04 + i * 26, w, h: 22, f: 10, rot: 0 }; });
+        T.push({ cls: "rbub", html: "10 works. I'll bring the yellow ink and look for the big P.", r: { l: x0, t: H * .04 + 8 * 26 + 26, w: cw * .8, f: 20 } });
+      } else {
+        // only what has to be done is left, as a list to tick
+        T.push({ cls: "", html: "To do", r: { l: W * .25, t: H * .08, f: 28 } });
+        [0, 2, 4, 6].forEach((i, k) => r[i] = { l: W * .25, t: H * .2 + k * 56, w: W * .5, h: 46, f: 18, rot: 0 });
+        [1, 3, 5, 7].forEach((i, k) => r[i] = { l: W * .25 + k * 66, t: H * .86, w: 60, h: 14, f: 6, rot: 0, o: .5 });
+      }
+      return { r, T, mode: out === "todo" ? "todo" : "" };
+    }
+  },
+  // a typeface, its capitals A to Z
+  typeface: {
+    items: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(c => ["gt flat", c]).concat([["tname", "Arial Bold, A to Z"]]),
+    desk(W, H) { const c = Math.min(W * .8 / 9, H * .7 / 3.4), x0 = (W - 9 * c) / 2, y0 = H * .2;
+      return Array.from({ length: 27 }, (_, i) => i < 26 ? { l: x0 + (i % 9) * c, t: y0 + Math.floor(i / 9) * c * 1.1, w: c, h: c, rot: 0 } : { l: x0, t: H * .08, w: 400, h: 30, f: 16, rot: 0 }); },
+    hl: out => out === "glyph" || out === "keyboard" ? [15] : [15, 20, 19, 4],
+    lay(out, W, H) {
+      if (out === "keyboard") {
+        // the alphabet is set back in the order a hand types it. Every letter becomes a key, and only the P keeps its face
+        const r = [], T = [], u = Math.floor(Math.min(W * .86 / 12.5, H * .6 / 4)), g = Math.max(4, Math.round(u * .1)), bw = 12.5 * u, x0 = Math.round((W - bw) / 2), y0 = Math.round((H - 4 * u) / 2);
+        const key = (row, col, w, label) => T.push({ cls: "key", html: label, r: { l: x0 + col * u, t: y0 + row * u, w: w * u - g, h: u - g, f: Math.max(9, u * .16) } });
+        [["QWERTYUIOP", 1.5], ["ASDFGHJKL", 1.75], ["ZXCVBNM", 2.25]].forEach(([row, off], k) =>
+          [...row].forEach((c, j) => r[c.charCodeAt(0) - 65] = { l: x0 + (off + j) * u, t: y0 + k * u, w: u - g, h: u - g, rot: 0, f: u * .36 }));
+        key(0, 0, 1.5, "tab"); key(0, 11.5, 1, "delete"); key(1, 0, 1.75, "caps lock"); key(1, 10.75, 1.75, "return"); key(2, 0, 2.25, "shift"); key(2, 9.25, 3.25, "shift");
+        ["fn", "control", "option", "command"].forEach((n, k) => key(3, k, 1, n)); key(3, 4, 6.5, ""); key(3, 10.5, 1, "command"); key(3, 11.5, 1, "option");
+        gone(r, [26], W / 2, H / 2);
+        return { r, T, panel: { l: x0 - u * .3, t: y0 - u * .3, w: bw + u * .6 - g, h: 4 * u + u * .6 - g }, pc: "kbdp", mode: "kbd" };
+      }
+      const r = [], T = [], keep = out === "glyph" ? [15] : [15, 20, 19, 4], rest = Array.from({ length: 27 }, (_, i) => i).filter(i => !keep.includes(i));
+      if (out === "glyph") r[15] = { l: W / 2 - H * .3, t: H * .02, w: H * .6, h: H * .76, rot: 0 };
+      // whole pixels and a pixel of overlap, so no white seam opens between the tiles
+      else { const c = Math.floor(Math.min(W * .85 / 4, H * .55)), x0 = Math.round((W - 4 * c) / 2); keep.forEach((i, k) => r[i] = { l: x0 + k * c, t: H * .08, w: c + (k < 3 ? 1 : 0), h: c, rot: 0 });
+        T.push({ cls: "small", html: "Arial Bold, set as one word", r: { l: x0, t: H * .08 + c + 12, f: 12 } }); }
+      // the title is not a letter, so it leaves instead of joining the row
+      const letters = rest.filter(i => i < 26); tiny(r, letters, (W - letters.length * 24) / 2, H * .88, 20, 4); letters.forEach(i => r[i].f = 14);
+      gone(r, [26], W / 2, H * .88);
+      return { r, T };
+    }
+  }
+};
+function scene(sc) {
+  const { W, H } = mon();
+  A.innerHTML = `<div class="pt abs panel"></div>` + sc.items.map(([c, h, s], i) => `<div class="pt abs it ${c}" data-i="${i}" data-k="${c.split(" ")[0]}"${s ? ` style="background-image:url(${s})"` : ""}>${h}</div>`).join("");
+  const els = A.querySelectorAll(".it");
+  // the browser window holds the ring screenshot under a bar a tenth of its height, so the window is a little taller than square
+  els.forEach((el, i) => { const [c, , src] = sc.items[i]; const a = src ? AR[src] : /\bph\b/.test(c) ? AR["albion-front.webp"] : /\bbrow\b/.test(c) ? .9 : 0; if (a) el.dataset.ar = a; });
+  sc.desk(W, H).forEach((r, i) => put(els[i], fit(els[i], r)));
+  const panel = A.firstChild; if (sc.panel) { panel.className = "pt abs panel on pcard"; put(panel, sc.panel(W, H)); }
+}
+function addT(x) { const el = document.createElement("div"); el.className = "t " + x.cls; el.innerHTML = x.html; put(el, x.r); A.appendChild(el); void el.offsetWidth; el.classList.add("on"); }
+
+// a paragraph set as a newspaper front page, a social post, or a slide with its speaker notes. Each gives the
+// place of every sentence, the page it sits on, and the furniture of that medium
+const PF = {
+  headline(W, H, core, rest) {
+    const px = W * .1, pw = W * .8, py = H * .03, ph = H * .94, r = {}, T = [];
+    T.push({ cls: "mid", html: "The P-Verbs Times", r: { l: px, t: py + 18, w: pw, f: 34 } });
+    T.push({ cls: "rule", html: "", r: { l: px + 24, t: py + 62, w: pw - 48, h: 3 } });
+    T.push({ cls: "small mid", html: "Thursday, December 10, 2026 &middot; Late edition &middot; One sentence", r: { l: px, t: py + 71, w: pw, f: 11 } });
+    T.push({ cls: "rule", html: "", r: { l: px + 24, t: py + 90, w: pw - 48, h: 1 } });
+    const hw = pw - 48; r[core] = { l: px + 24, t: py + 104, w: hw, f: 38 };
+    const y0 = py + 104 + tall(PARA[core], hw, 38, true) + 22, cw = (hw - 40) / 3;
+    rest.forEach((i, k) => { const col = k < 3 ? 0 : 1, y = y0 + rest.slice(col ? 3 : 0, k).reduce((a, j) => a + tall(PARA[j], cw, 13) + 6, 0); r[i] = { l: px + 24 + col * (cw + 20), t: y, w: cw, f: 13 }; });
+    T.push({ cls: "img", html: "", r: { l: px + 24 + 2 * (cw + 20), t: y0 + 4, w: cw, h: Math.min(cw, ph - (y0 - py) - 24) } });
+    return { r, T, panel: { l: px, t: py, w: pw, h: ph }, pc: "news" };
+  },
+  post(W, H, core, rest) {
+    const cw = Math.min(520, W * .62), cx = (W - cw) / 2, cy = H * .14, th = tall(PARA[core], cw - 40, 22, true), ch = 72 + th + 64, r = {}, T = [];
+    r[core] = { l: cx + 20, t: cy + 72, w: cw - 40, f: 22 };
+    rest.forEach(i => r[i] = { l: cx + cw / 2, t: cy + ch - 20, w: 0, f: 4, o: 0 });
+    T.push({ cls: "av", html: "P", r: { l: cx + 20, t: cy + 18, w: 40, h: 40, f: 18 } });
+    T.push({ cls: "", html: "P-Verbs", r: { l: cx + 72, t: cy + 21, f: 15 } });
+    T.push({ cls: "small muted", html: "@pverbs &middot; 2h", r: { l: cx + 72, t: cy + 40, f: 13 } });
+    T.push({ cls: "small muted", html: "12 replies&emsp;48 reposts&emsp;582 likes", r: { l: cx + 20, t: cy + ch - 34, f: 13 } });
+    return { r, T, panel: { l: cx, t: cy, w: cw, h: ch }, pc: "pcard" };
+  },
+  slide(W, H, core, rest) {
+    // the slide shrinks until its speaker notes fit underneath it
+    const notes = w => 36 + rest.reduce((a, i) => a + tall(PARA[i], w, 12) + 2, 0) + 12;
+    let sw = W * .8; for (let k = 0; k < 3; k++) sw = Math.min(W * .8, (H * .96 - notes(sw)) * 16 / 9);
+    const sh = sw * 9 / 16, sx = (W - sw) / 2, sy = H * .02, r = {}, T = [];
+    r[core] = { l: sx + sw * .07, t: sy + sh * .3, w: sw * .86, f: 34 };
+    T.push({ cls: "small muted", html: "P-Verbs, VIS 2489", r: { l: sx + sw * .07, t: sy + sh - 32, f: 11 } });
+    T.push({ cls: "small muted", html: "05", r: { l: sx + sw - 48, t: sy + sh - 32, f: 11 } });
+    // what was cut from the slide is not lost, it is what the speaker says
+    T.push({ cls: "small muted", html: "Speaker notes", r: { l: sx, t: sy + sh + 16, f: 11 } });
+    let y = sy + sh + 36; rest.forEach(i => { r[i] = { l: sx, t: y, w: sw, f: 12 }; y += tall(PARA[i], sw, 12) + 2; });
+    return { r, T, panel: { l: sx, t: sy, w: sw, h: sh }, pc: "pcard" };
+  }
+};
+// the image is not cut into parts. It is set, whole, into another medium. Each medium is its rectangles and its words
+function medium(out) {
+  const { W, H } = mon(), T = [];
+  const t = (cls, html, r) => T.push({ cls, html, r });
+  let panel, art, pc = "y";
+  if (out === "poster") {
+    // a poster standing upright. The title across the top, the press large under it, two small lines at the foot
+    const ph = H * .94, pw = ph * .8, px = (W - pw) / 2, py = (H - ph) / 2;
+    panel = { l: px, t: py, w: pw, h: ph };
+    const ah = ph * .64, aw = ah * 2 / 3; art = { l: px + (pw - aw) / 2, t: py + ph * .25, w: aw, h: ah };
+    t("", "THE PRESS", { l: px + pw * .06, t: py + ph * .05, w: pw * .9, f: ph * .13 });
+    t("small", "Albion hand press<br>cast iron, 1850s", { l: px + pw * .06, t: py + ph * .91, w: pw * .45, f: 11 });
+    t("small", "P-Verbs<br>VIS 2489", { l: px + pw * .6, t: py + ph * .91, w: pw * .34, f: 11 });
+  } else if (out === "banner") {
+    // the wide banner at the top of a web page. A thin row of links, a headline and a button on the left, the press on the right
+    const bw = W * .96, bh = Math.min(H * .7, bw / 2.4), bx = (W - bw) / 2, by = (H - bh) / 2;
+    panel = { l: bx, t: by, w: bw, h: bh };
+    const ah = bh * .86, aw = ah * .8; art = { l: bx + bw - aw - bw * .05, t: by + bh * .14, w: aw, h: ah };
+    t("small", "<b>P</b>&emsp;Research&emsp;Library&emsp;Pute", { l: bx + bw * .04, t: by + 14, w: bw * .6, f: 12 });
+    t("", "The Press", { l: bx + bw * .04, t: by + bh * .3, w: bw * .55, f: bh * .2 });
+    t("small", "An Albion hand press, cast iron. Every P-verb on this site was set on one like it.", { l: bx + bw * .04, t: by + bh * .3 + bh * .26, w: bw * .42, f: 14 });
+    t("btn", "See it print", { l: bx + bw * .04, t: by + bh * .74, f: 13 });
+  } else if (out === "postcard") {
+    // a postcard turned over. The picture on the left, a stamp, a short note and the address lines on the right
+    const cw = Math.min(W * .86, H * .9 * 1.5), ch = cw / 1.5, cx = (W - cw) / 2, cy = (H - ch) / 2; pc = "pcard";
+    panel = { l: cx, t: cy, w: cw, h: ch };
+    art = { l: cx + 14, t: cy + 14, w: cw * .46 - 14, h: ch - 28 };
+    const rx = cx + cw * .52, rw = cw * .44;
+    t("stamp", "P", { l: cx + cw - 16 - ch * .2, t: cy + 16, w: ch * .2, h: ch * .24 });
+    t("small", "The press, from the front. It still prints, slowly. Wish you were here.", { l: rx, t: cy + ch * .14, w: rw * .55, f: 13 });
+    [0, 1, 2].forEach(k => t("rule", "", { l: rx, t: cy + ch * (.62 + k * .11), w: rw, h: 2 }));
+  } else if (out === "stamp") {
+    // a postage stamp. The press, small, in a pink frame with a perforated edge, its value and its country
+    const sh = Math.round(H * .62), sw = Math.round(sh * .8), sx = (W - sw) / 2, sy = (H - sh) / 2; pc = "stampp";
+    panel = { l: sx, t: sy, w: sw, h: sh };
+    art = { l: sx + sw * .1, t: sy + sh * .08, w: sw * .8, h: sh * .7 };
+    t("", "P-VERBS", { l: sx + sw * .1, t: sy + sh * .82, f: sh * .065 });
+    t("", "1P", { l: sx + sw * .68, t: sy + sh * .81, f: sh * .085 });
+    t("small", "Albion hand press, 1850s", { l: sx + sw * .1, t: sy + sh * .9, f: sh * .032 });
+  } else {
+    // only a sentence is left. The picture goes, and its yellow stays, under the words
+    art = { l: W / 2 - 20, t: H / 2 - 30, w: 40, h: 60, o: 0 };
+    t("cap", "<span>An Albion hand press, cast iron, standing upright, ready to print.</span>", { l: W * .1, t: H * .36, w: W * .8, f: Math.min(44, W * .05) });
+  }
+  return { panel, art, T, pc };
+}
+function layout(kind, out, core, ids, keepIn) {
+  const { W, H } = mon(), keep = (keepIn || KEEP[out] || []).filter(i => i !== core), rest = ids.filter(i => i !== core && !keep.includes(i)), r = {};
+  if (kind === "folder") {
+    const wn = WIN();
+    if (out === "icons") {
+      // the open window, its files as icons in a grid, in the order they came
+      const cols = 4, cw = (wn.w - 28) / cols, chh = (wn.h - 30 - 24 - 20) / 3;
+      ids.forEach(i => r[i] = { l: wn.x + 14 + (i % cols) * cw, t: wn.y + 30 + 14 + Math.floor(i / cols) * chh, w: cw, h: chh, f: 12, ic: 46 });
+    } else if (out === "list") {
+      // a list view. The same files, the same order, each one a row
+      const rh = (wn.h - 30 - 26 - 24 - 6) / ids.length;
+      ids.forEach(i => r[i] = { l: wn.x, t: wn.y + 30 + 26 + i * rh, w: wn.w, h: rh, f: 13, ic: 14 });
+    } else {
+      // the files out of the window, laid on the desktop, all alike
+      const cols = 6, cw = Math.min(120, (W - 40) / cols), chh = 118, x0 = (W - cw * cols) / 2, y0 = (H - chh * 2) / 2;
+      ids.forEach(i => r[i] = { l: x0 + (i % cols) * cw, t: y0 + Math.floor(i / cols) * chh, w: cw, h: chh, f: 12, ic: 50 });
+    }
+  } else if (kind === "text" && PF[out]) {
+    Object.assign(r, PF[out](W, H, core, rest.concat(keep).sort((a, b) => a - b)).r);
+  } else if (kind === "text") {
+    if (out === "abstract") {
+      // a narrow column, the kept sentences in order with the core among them, the rest in small type below
+      const w = Math.min(460, W * .55), x = (W - w) / 2; let y = H * .12;
+      ids.filter(i => i === core || keep.includes(i)).forEach(i => { r[i] = { l: x, t: y, w, f: 19 }; y += tall(PARA[i], w, 19, i === core) + 6; });
+      y += 18; rest.forEach(i => { r[i] = { l: x, t: y, w, f: 11 }; y += tall(PARA[i], w, 11) + 2; });
+    } else {
+      // the argument on top, large, and what led to it small underneath
+      const w = W * .84, x = W * .08; r[core] = { l: x, t: H * .14, w, f: 38 };
+      let y = H * .14 + tall(PARA[core], w, 38, true) + 40;
+      rest.concat(keep).sort((a, b) => a - b).forEach(i => { r[i] = { l: x, t: y, w: w * .6, f: 12 }; y += tall(PARA[i], w * .6, 12) + 2; });
+    }
+  }
+  return r;
+}
+// running a result back. Every part returns to where it was in the input, the yellow fades, the words and the
+// page that came with the output go. Then the input is drawn fresh, exactly where it already stands
+let revT = null, pend = false;
+function unpute() {
+  stop(); delete A.dataset.puted;
+  const kind = IN[inK].kind, { W, H } = mon(), panel = A.querySelector(".panel");
+  A.querySelectorAll(".hl").forEach(e => e.classList.remove("hl"));
+  A.querySelectorAll(".t").forEach(e => e.classList.remove("on"));
+  if (kind === "scene") {
+    const sc = SCN[inK], els = [...A.querySelectorAll(".it")]; A.className = "view";
+    sc.desk(W, H).forEach((r, i) => put(els[i], fit(els[i], { ...r, o: 1 })));
+    if (panel) { if (sc.panel) { panel.className = "pt abs panel on pcard"; put(panel, sc.panel(W, H)); } else panel.classList.remove("on"); }
+  } else if (kind === "folder") {
+    A.classList.remove("list", "sheets", "open");
+    A.querySelectorAll(".file").forEach(el => { put(el, { l: W / 2 - 20, t: H / 2 - 25, w: 40, h: 50 }); el.style.opacity = "0"; el.style.setProperty("--icw", "12px"); });
+  } else if (kind === "text") {
+    const para = A.querySelector(".para"), spans = [...para.children], base = A.getBoundingClientRect(), pr = para.getBoundingClientRect();
+    const home = [...para.querySelectorAll(".w")].map(w => w.getBoundingClientRect());
+    A.querySelectorAll(".wd").forEach((el, k) => { el.classList.remove("core"); const q = home[k]; put(el, { l: q.left - base.left, t: q.top - base.top, f: 17, o: 1 }); });
+    if (panel) panel.classList.remove("on");
+  } else if (kind === "photo") {
+    const h = H * .86, w = h * 2 / 3, art = A.querySelector(".art");
+    put(art, { l: (W - w) / 2, t: (H - h) / 2, w, h }); art.style.opacity = "1";
+    if (panel) panel.classList.remove("on");
+  }
+  go.disabled = true;
+  revT = setTimeout(() => { revT = null; render(); if (pend) { pend = false; pute(); } }, 1400);
+}
+function pute() {
+  if (revT) { pend = true; return; }
+  if (runT) return;
+  // a folder already opened by hand stays open, everything else starts again from its input form
+  const opened = inK === "folder" && A.classList.contains("open") && !/list|sheets/.test(A.className);
+  if (opened) stop(); else render();
+  A.dataset.puted = "1";
+  go.disabled = true;
+  const kind = inK ? IN[inK].kind : "free", out = outK && (!inK || IN[inK].outs.includes(outK)) ? outK : { cards: "line", text: "argument", photo: "poster", free: "line" }[kind];
+  if (kind === "scene") {
+    // what matters turns yellow where it lies, then every item is set into the output's form
+    const sc = SCN[inK], els = [...A.querySelectorAll(".it")];
+    sc.hl(out).forEach(i => els[i].classList.add("hl"));
+    runT2 = setTimeout(() => {
+      const { W, H } = mon(), m = sc.lay(out, W, H), panel = A.querySelector(".panel");
+      if (m.mode) A.classList.add(m.mode);
+      if (m.panel) { panel.className = "pt abs panel on " + (m.pc || "pcard"); put(panel, m.panel); } else panel.classList.remove("on");
+      m.r.forEach((r, i) => r && put(els[i], fit(els[i], r)));
+      (m.T || []).forEach(addT);
+    }, 1600);
+    runT = setTimeout(() => { runT = null; go.disabled = false; }, 3400);
+    return;
+  }
+  if (kind === "photo") {
+    const art = A.querySelector(".art"), panel = A.querySelector(".panel"); art.classList.add("hl");
+    runT2 = setTimeout(() => {
+      const m = medium(out);
+      if (m.panel) { panel.className = `pt abs panel on ${m.pc}`; put(panel, m.panel); }
+      put(art, m.art); art.style.opacity = m.art.o === 0 ? "0" : "1";
+      m.T.forEach(x => { const el = document.createElement("div"); el.className = "t " + x.cls; el.innerHTML = x.html; put(el, x.r); A.appendChild(el); void el.offsetWidth; el.classList.add("on"); });
+    }, 1600);
+  } else if (kind === "text") {
+    const para = A.firstChild, core = IN[inK].core, spans = [...para.children];
+    spans[core].classList.add("hl");
+    runT2 = setTimeout(() => {
+      // every word is lifted out exactly where it stands, so nothing reflows or fades at the handover.
+      // Then each word travels on its own to its place in the new form
+      const base = A.getBoundingClientRect();
+      const words = [...para.querySelectorAll(".w")].map(w => { const q = w.getBoundingClientRect(), i = +w.parentNode.dataset.i, el = document.createElement("div");
+        el.className = "pt abs wd" + (i === core ? " hl" : ""); el.dataset.i = i; el.textContent = w.textContent;
+        put(el, { l: q.left - base.left, t: q.top - base.top, f: 17 }); A.appendChild(el); return el; });
+      para.style.visibility = "hidden";
+      void A.offsetWidth;
+      const r = layout("text", out, core, PARA.map((_, i) => i));
+      PARA.forEach((_, i) => { const to = wordsAt(i, r[i], i === core), mine = words.filter(el => +el.dataset.i === i);
+        mine.forEach((el, k) => { if (i === core) el.classList.add("core"); put(el, { ...to[k], o: r[i].o === 0 ? 0 : 1 }); }); });
+      // a headline, a post or a slide also has its page, and the words and marks that come with it
+      if (PF[out]) {
+        const { W, H } = mon(), f = PF[out](W, H, core, PARA.map((_, i) => i).filter(i => i !== core)), pn = document.createElement("div");
+        pn.className = `pt abs panel ${f.pc}`; put(pn, f.panel); A.prepend(pn); void pn.offsetWidth; pn.classList.add("on");
+        f.T.forEach(addT);
+      }
+    }, 1300);
+  } else if (kind === "folder") {
+    // a closed folder opens first. Then every name is marked, none above another, and the window turns to a list
+    const els = [...A.querySelectorAll(".file")], wasOpen = A.classList.contains("open");
+    if (!wasOpen) openF();
+    runT2 = setTimeout(() => {
+      els.forEach(el => el.classList.add("hl"));
+      runT2 = setTimeout(() => {
+        A.classList.add(out === "list" ? "list" : "sheets");
+        const r = layout("folder", out, 0, els.map((_, i) => i)); els.forEach((el, i) => put(el, r[i]));
+      }, 1500);
+    }, wasOpen ? 0 : 800);
+    runT = setTimeout(() => { runT = null; go.disabled = false; }, wasOpen ? 3000 : 3800);
+    return;
+  }
+  runT = setTimeout(() => { runT = null; go.disabled = false; }, 2800);
+}
+go.addEventListener("click", pute);
+// Enter is pute, from the fields or from anywhere on the stage
+addEventListener("keydown", e => { if (e.key === "Enter" && !e.target.closest(".fld")) { e.preventDefault(); pute(); } });
+addEventListener("message", e => { if (e.data && e.data.pute === "p") pute(); });
+})();
+</script>
+</body>
+</html>

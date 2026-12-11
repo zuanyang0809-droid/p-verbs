@@ -8,7 +8,7 @@
 <style>
   /* The word pute acting out one sense of its own entry, chosen by ?s=2 to ?s=5. It sits at the bottom left in the
      headword's bold, as on the Pute page. 02 cut a step at a time and say enough. 03 count it yourself.
-     04 put marks in that stay. 05 prune it like a vine to three buds. Nothing can be undone in any of them */
+     04 put marks in that stay. 05 prune it like a vine to three buds, the word set in its own tree-grown capitals. Nothing can be undone in any of them */
   :root { --ink: #000; --grey: #a4a8ab; --face: Arial, "Helvetica Neue", Helvetica, sans-serif; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
   body { font: 700 13px/1 var(--face); color: var(--ink); user-select: none; cursor: pointer; -webkit-font-smoothing: antialiased; }
@@ -18,6 +18,7 @@
   button { font: 700 13px/1 var(--face); padding: 5px 9px 4px; border: 1.5px solid #000; background: #fff; color: #000; cursor: pointer; }
   button:hover { background: var(--c); }
   button[hidden] { display: none; }
+  .count:empty { display: none; }
   #noundo { position: fixed; left: 0; top: 8px; padding: 5px 9px 4px; background: #000; color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #noundo.on { opacity: 1; }
   canvas.no { animation: no .42s cubic-bezier(.2, .8, .2, 1); }
@@ -40,6 +41,84 @@ const FACE = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
 let W, H, dpr, fs, base, X0 = 0, cells = [], CELL;
 let seed = 31 * S; const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
+// ---------- the Old sense is set in its own letters, PUTE grown like a tree. Each stem stands on a foot that flares out
+// both ways like a trunk going into the ground, and every end at the top rises to a point, growing up. Drawn in a
+// 1000-unit em with a 700 cap, stems 140, cross strokes 112 ----------
+const TREE = (() => {
+  // r is how far the roots have grown and u how far the tops, 0 to 1. At 0 and 0 the letters are plain capitals
+  const C = 700, S = 140, T = 112;
+  // every point that grows up has its own state. L how long it grows, j and s its length and lean, g how far it has grown back
+  const TIP0 = () => ({ n: 0, L: 1, j: 1, s: 1, g: 1 }), N = 10;
+  const V0 = { R: 1, t: Array.from({ length: N }, TIP0) };
+  function build(r, u, v = V0) {
+  const FH = 130 * r * v.R, FW = 64 * r, SH = 120 * u, SW = 58 * u;
+  const shapes = [];   // [Path2D, fill rule]
+  shapes.tips = [];    // where each point stands and where it reaches, so the cursor can find it
+  let ti = 0;
+  const tip = (bx, by) => { const i = ti++, q = v.t[i]; return [SH * q.L * q.j * q.g, SW * (1 + (q.L - 1) * .35) * q.s * q.g, 70 * (1 + (q.L - 1) * .3), i]; };
+  const mark = (i, bx, by, px, py) => shapes.tips[i] = [bx, by, px, py];
+  const stem = (x, top, bot, o = {}) => {
+    const p = new Path2D(), r = x + S;
+    if (o.fork) {        // the top splits in two and both halves grow up
+      const [h1, w1, , i1] = tip(), [h2, w2, , i2] = tip();
+      mark(i1, x + S * .2, top, x - w1, top - h1); mark(i2, r - S * .2, top, r + w2, top - h2);
+      p.moveTo(x, top + SH); p.quadraticCurveTo(x, top, x - w1, top - h1);
+      p.quadraticCurveTo(x + S * .18, top - SH * .1, x + S / 2, top - SH * .12);
+      p.quadraticCurveTo(r - S * .18, top - SH * .1, r + w2, top - h2);
+      p.quadraticCurveTo(r, top, r, top + SH);
+    } else if (o.spur) { // one point grows up on the left, the rest of the top is flat
+      const [h, w, , i] = tip(); mark(i, x + S * .2, top, x - w * .7, top - h);
+      p.moveTo(x, top + SH); p.quadraticCurveTo(x, top, x - w * .7, top - h);
+      p.quadraticCurveTo(x + S * .12, top, x + S * .6, top); p.lineTo(r, top);
+    } else { p.moveTo(x, top); p.lineTo(r, top); }
+    if (o.rootR) { p.lineTo(r, bot - FH); p.quadraticCurveTo(r, bot, r + FW, bot); } else p.lineTo(r, bot);
+    if (o.rootL) { p.lineTo(x - FW, bot); p.quadraticCurveTo(x, bot, x, bot - FH); } else p.lineTo(x, bot);
+    p.closePath(); shapes.push([p, "nonzero"]);
+  };
+  // a cross stroke whose free end (or both ends) rises into a point
+  const arm = (x0, xe, y0, o = {}) => {
+    const p = new Path2D(), y1 = y0 + T, f = o.h || 1;
+    if (o.left) { const [h, w, bw, i] = tip(); mark(i, x0 + 30, y0, x0 - w * .5, y0 - h * f); p.moveTo(x0, y1); p.quadraticCurveTo(x0, y0, x0 - w * .5, y0 - h * f); p.quadraticCurveTo(x0 + 8, y0, x0 + bw, y0); }
+    else p.moveTo(x0, y0);
+    const [h, w, bw, i] = tip(); mark(i, xe - 30, y0, xe + w * .5, y0 - h * f);
+    p.lineTo(xe - bw, y0); p.quadraticCurveTo(xe - 8, y0, xe + w * .5, y0 - h * f); p.quadraticCurveTo(xe, y0, xe, y1);
+    p.lineTo(x0, y1); p.closePath(); shapes.push([p, "nonzero"]);
+  };
+  // P, set where it stands when its roots are full, so no letter moves while they grow
+  { const x = 64; stem(x, -C, 0, { spur: true, rootL: true, rootR: true });
+    const p = new Path2D(), xc = x + 270, cy = -495, rx = 200, ry = 205;
+    p.moveTo(x + S / 2, -C); p.lineTo(xc, -C); p.ellipse(xc, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2); p.lineTo(x + S / 2, cy + ry); p.closePath();
+    p.moveTo(x + S, -C + T); p.lineTo(xc, -C + T); p.ellipse(xc, cy, rx - S, ry - T, 0, -Math.PI / 2, Math.PI / 2); p.lineTo(x + S, cy + ry - T); p.closePath();
+    shapes.push([p, "evenodd"]); }
+  // U
+  { const x = 632, w = 520, y = -260;
+    stem(x, -C, y + 2, { fork: true }); stem(x + w - S, -C, y + 2, { fork: true });
+    const p = new Path2D();
+    p.moveTo(x, y); p.ellipse(x + w / 2, y, w / 2, -y, 0, Math.PI, 0, true); p.closePath();
+    p.moveTo(x + S, y); p.ellipse(x + w / 2, y, w / 2 - S, -y - T, 0, Math.PI, 0, true); p.closePath();
+    shapes.push([p, "evenodd"]); }
+  // T
+  { const x = 1279, w = 560; arm(x, x + w, -C, { left: true }); stem(x + (w - S) / 2, -C + T - 2, 0, { rootL: true, rootR: true }); }
+  // E
+  { const x = 1972; stem(x, -C, 0, { rootL: true });
+    arm(x + S - 2, x + 420, -C); arm(x + S - 2, x + 365, -404, { h: .75 }); arm(x + S - 2, x + 440, -T); }
+  return shapes;
+  }
+  const full = build(1, 1), WIDTH = 2441;
+  const scale = (fs, room) => Math.min(fs * .716 / C, room / WIDTH);
+  return {
+    V0, TIP0, N, WIDTH, C, scale, build,
+    // set it at x, standing on the baseline b, as tall as the headword's capitals would be, and never wider than the room.
+    // pad widens every shape by that many pixels, so a cut can be taken out cleanly
+    draw(g, x, b, fs, room, r = 1, u = 1, v, pad = 0) {
+      const k = scale(fs, room), shapes = r === 1 && u === 1 && !v ? full : build(r, u, v);
+      g.save(); g.translate(x, b); g.scale(k, k); g.fillStyle = g.strokeStyle = "#000"; g.lineWidth = pad * 2 / k; g.lineJoin = "round";
+      for (const [p, rule] of shapes) { g.fill(p, rule); if (pad) g.stroke(p); }
+      g.restore();
+    }
+  };
+})();
+
 // the word, set like the headword. Its ink is read back as a grid of small cells, which each sense works on
 function layout() {
   dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
@@ -49,7 +128,7 @@ function layout() {
   const q = new URLSearchParams(location.search); if (q.has("fs")) { fs = +q.get("fs"); X0 = +q.get("x"); base = +q.get("b"); }
   const m = document.createElement("canvas"); m.width = W; m.height = H; const g = m.getContext("2d");
   g.font = `700 ${fs}px ${FACE}`; g.letterSpacing = `${-.05 * fs}px`; g.fillStyle = "#000"; g.textBaseline = "alphabetic";
-  g.fillText("pute", X0, base);
+  if (S === 5) TREE.draw(g, X0, base, fs, W - X0 - 8); else g.fillText("pute", X0, base);
   CELL = Math.max(5, Math.round(fs / 34));
   const px = g.getImageData(0, 0, W, H).data; cells = [];
   for (let y = 0; y < H; y += CELL) for (let x = 0; x < W; x += CELL) {
@@ -57,7 +136,10 @@ function layout() {
     if (px[(Y * W + X) * 4 + 3] > 127) cells.push({ x, y, on: 1, mark: 0 });
   }
 }
-const word = () => { cx.font = `700 ${fs}px ${FACE}`; cx.letterSpacing = `${-.05 * fs}px`; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic"; cx.fillText("pute", X0, base); };
+// the tree letters grow out of plain capitals. G runs from 0 to 1.6, the roots first, then the tops, then the twigs
+let G = 1.6;
+const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v);
+const word = () => { if (S === 5) return TREE.draw(cx, X0, base, fs, W - X0 - 8, ease(clamp(G / .6)), ease(clamp((G - .3) / .7))); cx.font = `700 ${fs}px ${FACE}`; cx.letterSpacing = `${-.05 * fs}px`; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic"; cx.fillText("pute", X0, base); };
 const near = (x, y) => { let best = null, d = 1e9; for (const c of cells) { const e = Math.hypot(c.x + CELL / 2 - x, c.y + CELL / 2 - y); if (e < d) { d = e; best = c; } } return best; };
 
 // ⌘Z anywhere, and the parent page's ⌘Z, is refused
@@ -139,48 +221,79 @@ const four = (() => {
   };
 })();
 
-// ---------- 05. prune it like a vine. twigs grow off the letters, each pute cuts one, until three buds are left ----------
+// ---------- 05. prune it like a vine. Where the cursor passes over a point, that point is cut off and falls, and
+// only that one grows back, longer than before and a little different. The roots stay and go a little deeper ----------
 const five = (() => {
-  let twigs = [], cut = 0;
-  function grow() {
-    twigs = [];
-    const tops = cells.filter(c => !cells.some(o => o.x === c.x && o.y === c.y - CELL));   // cells with nothing above
-    if (!tops.length) return;   // the word is not on screen yet, a frame too small to hold it
-    for (let i = 0; i < 12; i++) {
-      const c = tops[Math.floor(rand() * tops.length)];
-      const pts = [[c.x + CELL / 2, c.y]]; let a = -Math.PI / 2 + (rand() - .5) * 1.4, len = fs * (.12 + rand() * .2);
-      for (let k = 0; k < 4; k++) { const [px, py] = pts[pts.length - 1]; a += (rand() - .5) * .6; pts.push([px + Math.cos(a) * len / 4, py + Math.sin(a) * len / 4]); }
-      twigs.push({ pts, on: true, fall: 0 });
-    }
+  let V, pieces = [], raf = 0, hooked = false, over = new Set(), cuts = 0;
+  const room = () => W - X0 - 8;
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // the point nearest the cursor, if the cursor is on it. Measured in the letters' own units, along the point's line
+  function under(x, y) {
+    const k = TREE.scale(fs, room()), ex = (x - X0) / k, ey = (y - base) / k, tips = TREE.build(1, 1, V).tips, hit = [];
+    tips.forEach(([bx, by, px, py], i) => {
+      const dx = px - bx, dy = py - by, l = dx * dx + dy * dy || 1, t = clamp(((ex - bx) * dx + (ey - by) * dy) / l);
+      if (Math.hypot(ex - bx - dx * t, ey - by - dy * t) < 55 + 6 / k) hit.push(i);
+    });
+    return hit;
+  }
+  function cut(i) {
+    const q = V.t[i]; if (G < 1 || q.g < 1) return false;
+    // the letters as they are, less the same letters with this one point taken off, is the piece that falls
+    const oc = document.createElement("canvas"); oc.width = W * dpr; oc.height = H * dpr; const og = oc.getContext("2d"); og.setTransform(dpr, 0, 0, dpr, 0, 0);
+    TREE.draw(og, X0, base, fs, room(), 1, 1, V);
+    const off = { ...V, t: V.t.map((p, n) => n === i ? { ...p, g: 0 } : p) };
+    og.globalCompositeOperation = "destination-out"; TREE.draw(og, X0, base, fs, room(), 1, 1, off, 1.2);
+    // it grows back longer each time it is cut, and leans its own way
+    const n = q.n + 1; V.t[i] = { n, L: Math.min(1 + .35 * n, 3.1), j: .8 + .45 * Math.random(), s: .75 + .5 * Math.random(), g: 0, t0: performance.now() + 550 };
+    cuts++; V.R = Math.min(1 + .04 * cuts, 1.5);
+    if (reduce()) { V.t[i].g = 1; draw(); return true; }
+    pieces.push({ c: oc, t0: performance.now(), f: 0 }); loop(); return true;
+  }
+  function loop() {
+    cancelAnimationFrame(raf);
+    const go = now => {
+      let more = false;
+      for (const q of V.t) if (q.g < 1 && q.t0) { q.g = ease(clamp((now - q.t0) / (1800 + 120 * Math.min(q.n, 6)))); if (q.g < 1) more = true; else delete q.t0; }
+      pieces = pieces.filter(p => (p.f = (now - p.t0) / 750) < 1); if (pieces.length) more = true;
+      draw(); if (more) raf = requestAnimationFrame(go);
+    };
+    raf = requestAnimationFrame(go);
   }
   return {
-    start() { act.hidden = true; grow(); countEl.textContent = `${twigs.length} buds`; },
+    start() {
+      act.hidden = true; countEl.textContent = ""; cancelAnimationFrame(raf);
+      V = { R: 1, t: Array.from({ length: TREE.N }, TREE.TIP0) }; pieces = []; cuts = 0; over = new Set(); growUp();
+      if (!hooked) { hooked = true; addEventListener("pointermove", e => {
+        const now = new Set(under(e.clientX, e.clientY)); let any = false;
+        for (const i of now) if (!over.has(i) && cut(i)) any = true;
+        over = now; if (any) remember();
+      }); }
+    },
+    // a click or pute cuts the point under the cursor, or with no cursor the longest one that has grown
     step(x, y) {
-      const live = twigs.filter(t => t.on); if (live.length <= 3) return;
-      let t = live[0];
-      if (x != null) { let d = 1e9; for (const s of live) { const e = Math.min(...s.pts.map(([a, b]) => Math.hypot(a - x, b - y))); if (e < d) { d = e; t = s; } } }
-      t.on = false; t.fall = 1; cut++;
-      const left = twigs.filter(s => s.on).length;
-      countEl.textContent = left <= 3 ? "three buds left. enough." : `${left} buds`;
-      anim();
+      let c = x != null ? under(x, y) : [];
+      if (!c.length) { const ready = V.t.map((q, i) => [q, i]).filter(([q]) => q.g >= 1); if (!ready.length) return; c = [ready.sort((a, b) => b[0].L * b[0].j - a[0].L * a[0].j)[0][1]]; }
+      c.forEach(cut);
     },
-    snap: () => ({ on: twigs.map(t => t.on) }),
-    load(t) { twigs.forEach((s, i) => { s.on = t.on[i]; s.fall = 0; }); const left = twigs.filter(s => s.on).length; countEl.textContent = left <= 3 ? "three buds left. enough." : `${left} buds`; },
+    snap: () => ({ R: V.R, t: V.t.map(({ n, L, j, s }) => ({ n, L, j, s, g: 1 })) }),
+    load(t) { cancelAnimationFrame(raf); pieces = []; V = JSON.parse(JSON.stringify(t)); },
     draw() {
-      word();
-      for (const t of twigs) {
-        if (!t.on && t.fall <= 0) continue;
-        cx.save(); if (!t.on) { cx.globalAlpha = t.fall; cx.translate(0, (1 - t.fall) * 80); }
-        cx.strokeStyle = "#000"; cx.lineWidth = Math.max(2, fs / 60); cx.lineCap = "round"; cx.beginPath();
-        t.pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
-        const [bx, by] = t.pts[t.pts.length - 1]; cx.fillStyle = COL; cx.beginPath(); cx.arc(bx, by, Math.max(4, fs / 28), 0, 7); cx.fill();
-        cx.restore();
-      }
-    },
-    tick() { let moving = false; for (const t of twigs) if (!t.on && t.fall > 0) { t.fall = Math.max(0, t.fall - .04); moving = true; } return moving; }
+      const u = ease(clamp((G - .3) / .7)), r = ease(clamp(G / .6));
+      TREE.draw(cx, X0, base, fs, room(), r, u, V);
+      for (const p of pieces) { const f = p.f; cx.save(); cx.globalAlpha = 1 - f * f; cx.translate(0, fs * .5 * f * f); cx.drawImage(p.c, 0, 0, W, H); cx.restore(); }
+    }
   };
 })();
 
+// plain capitals stand still for a moment, then the word grows into the tree letters over about three seconds
+let growT = 0;
+function growUp() {
+  cancelAnimationFrame(growT); G = 0;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { G = 1; return; }
+  const t0 = performance.now() + 700, DUR = 2400;
+  const go = now => { G = clamp((now - t0) / DUR); draw(); if (G < 1) growT = requestAnimationFrame(go); };
+  growT = requestAnimationFrame(go);
+}
 const SENSE = { 2: two, 3: three, 4: four, 5: five }[S] || two;
 function draw() { cx.clearRect(0, 0, W, H); SENSE.draw(); }
 function anim() { const go = () => { const m = SENSE.tick && SENSE.tick(); draw(); if (m) requestAnimationFrame(go); }; requestAnimationFrame(go); }
@@ -201,6 +314,23 @@ addEventListener("keydown", e => {
   else if (e.key === "Enter" || e.key === " ") step();
 });
 addEventListener("message", e => { const k = e.data && e.data.pute; if (k === "p") step(); else if (k === "z") undo(); else if (k === "y") redo(); });
+// leaving, on the Pute page. Everything but the word goes and the tree letters grow back down into plain capitals.
+// Given a place (to, fs x b in px), the word is carried there in the same motion, so it never stops on the way.
+// Then the page is told, and the next view starts from the word exactly there
+addEventListener("message", e => {
+  if (!e.data || e.data.pute !== "leave") return;
+  cancelAnimationFrame(growT); act.hidden = true; countEl.textContent = "";
+  const to = e.data.to, g0 = G, f0 = fs, x0 = X0, b0 = base, t0 = performance.now(), DUR = to ? 750 : 500;
+  const io = v => v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+  const go = now => {
+    const k = clamp((now - t0) / DUR), m = io(k);
+    G = g0 * (1 - ease(clamp(k * 1.6)));
+    if (to) { fs = f0 + (to.fs - f0) * m; X0 = x0 + (to.x - x0) * m; base = b0 + (to.b - b0) * m; }
+    draw();
+    if (k < 1) requestAnimationFrame(go); else window.parent.postMessage({ senses: "left" }, "*");
+  };
+  requestAnimationFrame(go);
+});
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(start, 150); });
 document.fonts.ready.then(start);
 })();

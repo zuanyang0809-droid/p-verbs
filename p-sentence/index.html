@@ -1,0 +1,273 @@
+<title>P-Only Sentences</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout. Solid palette blocks on a square module grid, one word per block at its natural proportions, stacked into an uneven stepped shape. A roll button under it.
+   single light theme by choice, the p-research site is white paper */
+:root {
+  --paper: #ffffff; --ink: #000000;
+  --orange: #f65720; --green: #59dc12; --blue: #1e1cbd; --lavender: #a2b0f3; --pink: #ffb1f4; --yellow: #fff001;
+  --face: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--face); display: grid; place-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; box-sizing: border-box; }
+.wrap { display: grid; gap: 14px; justify-items: center; }
+#poster { position: relative; overflow: hidden; cursor: pointer; transition: width .6s cubic-bezier(.7,0,.2,1), height .6s cubic-bezier(.7,0,.2,1); }
+.b { position: absolute; overflow: hidden; transition: left .6s cubic-bezier(.7,0,.2,1), top .6s cubic-bezier(.7,0,.2,1), width .6s cubic-bezier(.7,0,.2,1), height .6s cubic-bezier(.7,0,.2,1); }
+.b span { position: absolute; left: 0; top: 0; white-space: pre; font: 700 100px/0.94 var(--face); letter-spacing: -.03em; transform-origin: 0 0;
+  transition: font-size .6s cubic-bezier(.7,0,.2,1), transform .6s cubic-bezier(.7,0,.2,1); }
+.b.spin span { transition: none; }
+.b span { z-index: 1; }
+.st { position: absolute; display: block; }
+#deco { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 2; }
+#deco.on { opacity: 1; }
+.jn { position: absolute; display: block; }
+.no { position: absolute; box-sizing: border-box; display: grid; place-items: center; border: 2px solid; border-radius: 50%; font-family: var(--face); font-weight: 700; line-height: 1; }
+#roll { padding: 12px 22px 11px; border: 0; background: var(--ink); color: #fff; font: 700 20px/1 var(--face); letter-spacing: -.02em; cursor: pointer; }
+/* on each roll the letters of the button spin flat on their own centers, one after another */
+#roll i { display: inline-block; font-style: normal; transform-origin: 50% 55%; }
+@keyframes selfturn { from { transform: rotate(0); } to { transform: rotate(calc(var(--turns, 1) * 360deg)); } }
+@media (prefers-reduced-motion: reduce) { #roll i { animation: none !important; } }
+#roll:focus-visible, #poster:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { .b, .b span { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div id="poster" role="img" aria-label="A sentence made only of P-words" tabindex="0"></div>
+  <button id="roll" aria-label="pull, make a new P-sentence"><i>p</i><i>u</i><i>l</i><i>l</i></button>
+</div>
+<p class="sr" id="live" aria-live="polite"></p>
+
+<script>
+const L = s => [...new Set(s.trim().split(/\s+/))];
+const W = {
+  who: L(`people poets painters pilots pirates priests professors parents players plumbers pianists philosophers physicians politicians porters potters prisoners princes princesses prophets puppies parrots penguins pigeons panthers pandas peacocks pelicans pigs ponies poodles pythons pupils partners passengers pedestrians pharmacists photographers planners pastors patients peasants pilgrims poachers pundits publishers pickpockets paramedics patrons pensioners performers porcupines possums prawns puffins pumas`),
+  what: L(`plans poems pianos pictures paintings papers pages pencils pens pies pizzas pears peaches plums potatoes peppers pickles pancakes pastries puddings pumpkins peas peanuts plants petals pebbles planets palaces puzzles problems promises prices profits prizes presents parcels packages posters postcards passports pillows pots pans plates pipes pins pockets portraits proposals projects policies principles patterns pyramids pillars prayers proverbs phrases paragraphs puns palettes pixels printers programs parades picnics pajamas parasols pamphlets pastas pendants perfumes petitions photos pistachios plaques playlists pliers plugs polkas ponchos popsicles pretzels prisms prototypes pulleys pumps purses`),
+  proper: L(`Picasso Plato Poe Pythagoras Paris Prague Peru Panama Portugal Poland Pittsburgh Phoenix Pisa Pluto Pompeii`),
+  places: L(`parks ponds palaces piers platforms porches plazas prisons parlors pubs pastures peaks pyramids pharmacies pavilions pagodas plantations pools ports pantries Paris Prague Peru Panama Portugal Poland Pittsburgh Phoenix Pisa Pluto Pompeii`),
+  pending: L(`permits payments promotions proofs petitions pardons papers passports patents paychecks polls probes protests`),
+  per: L(`person page pound penny plate pint pupil planet patient poem player pair package portion`),
+  post: L(`party parade picnic premiere pandemic performance prom presentation payday`),
+  adj: L(`patient polite proud playful pale pink purple plump pretty pious pensive perfect peculiar pleasant plain poor precious private public petty perky peppy prickly pompous punctual puzzled passionate peaceful perplexed persistent philosophical picky placid plucky poetic polished popular portable positive powerful practical precise prim primitive prized prodigious productive professional prolific prominent promising prompt proper prosperous protective prudent puny pure puzzling pastel plastic porcelain prehistoric panoramic patterned pearly perishable petite pixelated plaid pleated portly potent powdery pristine punchy pungent painted perforated pickled pleasing`),
+  adv: L(`politely patiently proudly playfully promptly perfectly privately publicly peacefully passionately pensively perpetually persistently painfully partially poorly precisely pointedly positively powerfully primly prudently punctually purposely plainly pleasantly poetically pompously prematurely properly progressively perversely piously pitifully placidly pluckily profusely proficiently provocatively`),
+  open: L(`perhaps presumably probably possibly predictably paradoxically personally practically previously presently`),
+  prep: L(`past pending per post`),
+  plus: ["plus"], please: ["please"],
+  vt: L(`pack paint pardon parse pass paste pat patch patrol pawn pay peel perform perfume persuade pester pet photograph pick pickle pierce pilfer pillage pilot pinch pitch place plagiarize plan plant play please pledge pluck plunder poach pocket poison poke polish ponder portray possess post postpone pour powder praise predict prefer prepare present preserve press prevent preview price print prize probe process proclaim procure prod produce promise promote propose protect prove provide provoke prune publish pull pummel pump punch punish purchase purify pursue push puzzle perplex peruse pamper pacify parody paraphrase parrot peddle pepper permit pinpoint pioneer pirate placate plaster plow plug popularize puree pulverize punctuate puncture prettify prioritize proofread propel prophesy photocopy picture pin pity plait pleat plump police pollinate pollute populate preheat prejudge prescribe prick prime privatize profile program prohibit project prolong pronounce prop prosecute publicize parcel padlock paper pave pencil personalize petition pillow polarize`), vi: L(`pace paddle panic pant parade participate party pause peek peep perch perish persevere persist perspire philosophize picnic pine pirouette pivot plod plummet plunge polka ponder pontificate pose pounce pout powwow prance prattle pray preach preen prevail procrastinate proceed profit progress promenade prosper protest prowl pry puff purr putter pulsate plop panhandle parachute patter perambulate peregrinate perorate`)
+};
+W.whatAll = [...W.what, ...W.proper];
+const MACH = new Set(`pack package pad page paint pair pan park parse partition pass paste patch pause peek persist pick pin pinch ping pinpoint pipe pivot place play plot plug point poke poll pop populate port post power prefix press preview print prioritize process profile program prompt propagate protect provision prune publish pull purge push put paginate parallelize podcast`.split(" "));
+const PREP_OBJ = { past: "places", pending: "pending", per: "per", post: "post" };
+const LISTPOS = { who: "noun", what: "noun", whatAll: "noun", places: "noun", pending: "noun", per: "noun", post: "noun", adj: "adjective", adv: "adverb", open: "adverb", please: "adverb", prep: "preposition", plus: "conjunction", vt: "verb", vi: "verb" };
+const PATTERNS = [
+  [{ l: "adj" }, { l: "who" }, { l: "vt" }, { l: "adj" }, { l: "what", end: "." }],
+  [{ l: "who" }, { l: "adv" }, { l: "vt" }, { l: "whatAll", end: "." }],
+  [{ l: "adj" }, { l: "who" }, { l: "vi" }, { l: "prep" }, { dep: 3, end: "." }],
+  [{ l: "open", end: "," }, { l: "who" }, { l: "vt" }, { l: "what" }, { l: "prep" }, { dep: 4, end: "." }],
+  [{ l: "who" }, { l: "plus" }, { l: "who" }, { l: "vt" }, { l: "whatAll", end: "." }],
+  [{ l: "who", end: "," }, { l: "please" }, { l: "vt" }, { l: "adj" }, { l: "what", end: "!" }]
+];
+
+/* colors. the verb takes the color of its dimension, human verbs pink, yellow or green, machine verbs lavender or blue.
+   every other block takes a palette color unlike its neighbours */
+const PAL = ["#f65720", "#59dc12", "#1e1cbd", "#a2b0f3", "#ffb1f4", "#fff001", "#000000", "#ffffff", "#a4a8ab"];
+const VERB_C = { h: ["#ffb1f4", "#fff001", "#59dc12"], m: ["#a2b0f3", "#1e1cbd"] };
+const INK = c => (c === "#1e1cbd" || c === "#000000" ? "#fff" : "#000");
+/* how much room each part of speech asks for */
+const WEIGHT = { verb: 2.3, noun: 1.6, adjective: 1.15, adverb: 1, preposition: 0.55, conjunction: 0.55 };
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function makeSentence() {
+  const pat = pick(PATTERNS), out = [];
+  pat.forEach(s => {
+    const k = s.dep !== undefined ? PREP_OBJ[out[s.dep].w] : s.l;
+    let w, t = 0;
+    do { w = pick(W[k]); } while (out.some(o => o.w === w) && ++t < 20);
+    out.push({ w, k, pos: LISTPOS[k], end: s.end || "" });
+  });
+  return out;
+}
+
+
+/* type size in grid cells for each part of speech. the word keeps Arial Bold's own proportions, the block grows to hold it */
+const FS = { verb: 2.1, noun: 1.65, adjective: 1.25, adverb: 1.1, preposition: 0.9, conjunction: 0.9 };
+const GW = 17;              /* the width the stack aims for, in cells. blocks may lean past it */
+const PADC = 0.32;          /* inner margin, in cells */
+const NUMC = 1;             /* every block keeps one cell at its left for its slot number */
+const mctx = document.createElement("canvas").getContext("2d");
+mctx.font = `700 100px Arial, "Helvetica Neue", Helvetica, sans-serif`;
+if ("letterSpacing" in mctx) mctx.letterSpacing = "-3px";
+const ratio = s => mctx.measureText(s).width / 100;
+
+/* size every block from its word, then stack them like building blocks. each one drops onto the blocks under it,
+   rows wrap with a ragged start, and wherever a block hangs over a lower step, its color steps down to fill the hole */
+function build(ws) {
+  ws.forEach(c => {
+    c.fs = FS[c.pos] * (0.85 + Math.random() * 0.4);
+    let tw = ratio(c.text) * c.fs;
+    if (tw + 2 * PADC + NUMC > GW) { c.fs *= (GW - 2 * PADC - NUMC) / tw; tw = ratio(c.text) * c.fs; }
+    c.cw = Math.ceil(tw + 2 * PADC + NUMC);
+    c.ch = Math.ceil(0.94 * c.fs + 2 * PADC);
+  });
+  const sky = new Array(GW + 8).fill(0), rects = [], fill = [];
+  let x = Math.floor(Math.random() * 3), rowTop = 0, wrap = false;
+  ws.forEach((c, i) => {
+    if (x + c.cw > GW + 1) { x = Math.floor(Math.random() * 4); wrap = true; }
+    let y = rowTop; for (let k = x; k < x + c.cw; k++) y = Math.max(y, sky[k]);
+    if (wrap) { rowTop = y; wrap = false; }
+    for (let k = x; k < x + c.cw; k++) { if (sky[k] < y && sky[k] > 0) fill.push({ i, x: k, y: sky[k], h: y - sky[k] }); sky[k] = y + c.ch; }
+    rects.push({ x, y, w: c.cw, h: c.ch });
+    x += c.cw;
+  });
+  const runs = [];
+  fill.forEach(f => { const l = runs.at(-1); if (l && l.i === f.i && l.y === f.y && l.h === f.h && l.x + l.w === f.x) l.w++; else runs.push({ ...f, w: 1 }); });
+  return { rects, fill: runs };
+}
+
+const poster = document.getElementById("poster");
+const deco = document.createElement("div"); deco.id = "deco"; poster.appendChild(deco);
+let CELL = 30, blocks = [], words = [], plan = null, cols = [], rolling = 0;
+
+function fitCell() {
+  if (!plan) return;
+  let maxX = 0, maxY = 0;
+  plan.rects.forEach(r => { maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h); });
+  const availW = innerWidth - 32, availH = innerHeight - 32 - 60;
+  CELL = Math.max(8, Math.floor(Math.min(availW / maxX, availH / maxY)));
+  poster.style.width = maxX * CELL + "px"; poster.style.height = maxY * CELL + "px";
+}
+function setText(b, text, fs, wCells) {
+  /* one line, natural proportions. a spinning candidate that is too wide is set smaller, never squeezed */
+  const fit = Math.min(fs, (wCells - 2 * PADC - NUMC) / ratio(text));
+  b.span.textContent = text;
+  b.span.style.fontSize = fit * CELL + "px";
+  b.span.style.transform = `translate(${(PADC + NUMC) * CELL}px, ${(PADC - 0.0865 * fit) * CELL}px)`;
+}
+function placeAll() {
+  words.forEach((c, i) => {
+    const b = blocks[i], r = plan.rects[i];
+    Object.assign(b.el.style, { left: r.x * CELL + "px", top: r.y * CELL + "px", width: r.w * CELL + "px", height: r.h * CELL + "px" });
+    if (!b.el.classList.contains("spin")) setText(b, c.text, c.fs, r.w);
+  });
+}
+function colorsFor(ws, rs) {
+  const out = ws.map(c => (c.pos === "verb" ? pick(VERB_C[MACH.has(c.w) ? "m" : "h"]) : null));
+  const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
+  const touch = (a, b) => ((a.x + a.w === b.x || b.x + b.w === a.x) && ov(a.y, a.y + a.h, b.y, b.y + b.h)) || ((a.y + a.h === b.y || b.y + b.h === a.y) && ov(a.x, a.x + a.w, b.x, b.x + b.w));
+  const BLOCK = PAL.filter(c => c !== "#ffffff");
+  ws.forEach((c, i) => {
+    if (out[i]) return;
+    const near = rs.map((r, j) => (j !== i && touch(rs[i], r) ? out[j] : null)).filter(Boolean);
+    const ok = BLOCK.filter(x => !near.includes(x) && !out.includes(x));
+    out[i] = pick(ok.length ? ok : BLOCK.filter(x => !near.includes(x)));
+  });
+  return out;
+}
+function ensureBlocks(n) {
+  while (blocks.length < n) {
+    const el = document.createElement("div"), span = document.createElement("span");
+    el.className = "b"; el.appendChild(span); poster.insertBefore(el, deco);
+    Object.assign(el.style, { left: "0px", top: "0px", width: "0px", height: "0px" });
+    blocks.push({ el, span });
+  }
+  blocks.forEach((b, i) => { b.el.hidden = i >= n; });
+}
+
+/* the joins. the stepped fills, small squares where block corners meet, and circled slot numbers on about half the blocks */
+function drawDeco() {
+  deco.innerHTML = ""; deco.classList.remove("on");
+  const add = (cls, x, y, w, h, bg) => { const d = document.createElement("i"); d.className = cls; Object.assign(d.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px", background: bg }); deco.appendChild(d); return d; };
+  plan.fill.forEach(f => {
+    /* the hole under an overhanging block fills in that block's color, so the join steps */
+    add("st", f.x * CELL, f.y * CELL, f.w * CELL, f.h * CELL + 1, cols[f.i]);
+  });
+  const corners = new Map();
+  plan.rects.forEach(r => [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]].forEach(([x, y]) => { const k = x + "," + y; corners.set(k, (corners.get(k) || 0) + 1); }));
+  const s = CELL / 2;
+  corners.forEach((n, k) => {
+    if (n < 2) return;
+    const [x, y] = k.split(",").map(Number);
+    const touching = plan.rects.map((r, i) => (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h ? cols[i] : null)).filter(Boolean);
+    add("jn", x * CELL - s / 2, y * CELL - s / 2, s, s, ["#fff001", "#ffffff", "#f65720"].find(c => !touching.includes(c)) || "#ffffff");
+  });
+  /* the slot number, 1, 2, 3 in reading order, always at the top left of its block */
+  plan.rects.forEach((r, i) => {
+    const sz = CELL * 0.8, d = document.createElement("b");
+    d.className = "no"; d.textContent = i + 1;
+    Object.assign(d.style, { left: r.x * CELL + CELL * 0.22 + "px", top: r.y * CELL + CELL * 0.22 + "px", width: sz + "px", height: sz + "px", fontSize: sz * 0.55 + "px", color: INK(cols[i]), borderColor: INK(cols[i]) });
+    deco.appendChild(d);
+  });
+  requestAnimationFrame(() => deco.classList.add("on"));
+}
+
+/* left alone, the machine pulls itself, three seconds after the last word lands. any pull by hand restarts the wait */
+const IDLE = 3000;
+let auto = null;
+function roll() {
+  const id = ++rolling, btn = document.getElementById("roll");
+  clearTimeout(auto);
+
+  words = makeSentence();
+  words.forEach(c => { c.text = c.w.toLowerCase() + c.end; });
+  /* the letters of pull spin flat on their centers while the reels run, starting one after another and stopping one after another
+     just as the last word lands */
+  const T = 650 + (words.length - 1) * 170;
+  auto = setTimeout(roll, T + IDLE);
+  btn.querySelectorAll("i").forEach((el, i) => {
+    const start = i * 100, end = T + i * 90, turns = Math.max(1, Math.round((end - start) / 420));
+    el.style.animation = "none"; void el.offsetWidth;
+    el.style.setProperty("--turns", turns);
+    el.style.animation = `selfturn ${end - start}ms cubic-bezier(.35,.1,.25,1) ${start}ms both`;
+  });
+  plan = build(words);
+  blocks.forEach((b, i) => { if (i >= words.length) Object.assign(b.el.style, { width: "0px", height: "0px" }); });
+  ensureBlocks(words.length);
+  fitCell();
+  cols = colorsFor(words, plan.rects);
+  deco.innerHTML = ""; deco.classList.remove("on");
+  placeAll();
+  document.getElementById("live").textContent = words.map(c => c.text).join(" ");
+  if (reduce) { words.forEach((c, i) => { blocks[i].el.style.background = cols[i]; blocks[i].span.style.color = INK(cols[i]); }); drawDeco(); return; }
+  /* the reels. each block flickers through words and colors of its own kind, then lands, one after another */
+  words.forEach((c, i) => {
+    const b = blocks[i], land = 650 + i * 170, t0 = performance.now();
+    b.el.classList.add("spin");
+    const tick = () => {
+      if (id !== rolling) return;
+      const t = performance.now() - t0;
+      if (t >= land) {
+        b.el.classList.remove("spin");
+        b.el.style.background = cols[i]; b.span.style.color = INK(cols[i]);
+        setText(b, c.text, c.fs, plan.rects[i].w);
+        if (i === words.length - 1) drawDeco();
+        return;
+      }
+      const col = pick(PAL.filter(x => x !== "#ffffff"));
+      b.el.style.background = col; b.span.style.color = INK(col);
+      setText(b, pick(W[c.k]).toLowerCase() + c.end, c.fs, plan.rects[i].w);
+      setTimeout(tick, 60 + (t / land) * 70);
+    };
+    tick();
+  });
+}
+
+addEventListener("resize", () => { if (!plan) return; fitCell(); placeAll(); if (deco.classList.contains("on")) drawDeco(); });
+const rollBtn = document.getElementById("roll");
+rollBtn.addEventListener("click", roll);
+/* hover takes a palette color that is not on the poster right now */
+const hoverOn = () => {
+  const free = ["#f65720", "#59dc12", "#1e1cbd", "#a2b0f3", "#ffb1f4", "#fff001", "#a4a8ab"].filter(c => !cols.includes(c));
+  const c = pick(free.length ? free : ["#a4a8ab"]);
+  rollBtn.style.background = c; rollBtn.style.color = INK(c);
+};
+const hoverOff = () => { rollBtn.style.background = ""; rollBtn.style.color = ""; };
+rollBtn.addEventListener("mouseenter", hoverOn); rollBtn.addEventListener("mouseleave", hoverOff);
+rollBtn.addEventListener("focus", hoverOn); rollBtn.addEventListener("blur", hoverOff);
+poster.addEventListener("click", roll);
+addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && e.target.tagName !== "BUTTON") { e.preventDefault(); roll(); } });
+roll();
+</script>

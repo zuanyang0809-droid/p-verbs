@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pute cut</title>
+<meta name="claude:search" content="A hand-drawn diagram of the coined verb pute. The signature pute runs out into a cutting line that splits a square in two. The kept half below is drawn solid, the possible growth above is a dashed box with a question mark, and hovering it makes that dashed outline keep changing shape, from a taller box to a dome, a crown, steps, a shoot or a tree, each standing on the word. Pen on paper sketch, black ink on white.">
+<script>if (location.search.includes("embed")) document.documentElement.classList.add("embed");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed, one pen on one page
+   IDEA the user's notebook sketch, a signature that becomes the cut
+   PICTURE pute as a cutting line through a square, solid kept half, dashed unknown half whose outline keeps changing into possible growths
+   COLOUR white paper, black ink, night is the same in reverse
+   TYPE Homemade Apple for the hand, system sans for the one caption
+   LAYOUT the drawing fills the screen, caption in the bottom left corner, phone keeps the same order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#000000,#f2f2f2);--dim:#a4a8ab}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow:hidden}
+main{position:relative;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.fig{position:relative;min-height:0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg path,svg line{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+svg .fill{fill:var(--ink);stroke:none}
+svg text{fill:var(--ink);font-family:"Homemade Apple",cursive}
+#hit{fill:transparent;stroke:none;cursor:crosshair}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding:0 max(4vw,16px) max(3vh,16px)}
+.cap p{margin:0;max-width:44ch}
+.cap .hint{color:var(--dim)}
+/* ?embed, for a frame on the Pute page. Transparent, black ink, no caption, the drawing fills the frame */
+:root.embed{color-scheme:light;--bg:transparent;--ink:#000000}
+.embed body{background:transparent}
+.embed main{grid-template-rows:minmax(0,1fr)}
+.embed .cap{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="fig">
+    <svg id="s" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="pute, a cut through a square. Below, the kept half. Above, an unknown growth.">
+      <g id="kept"></g>
+      <g id="dash"></g>
+      <text id="q" x="410" y="190" font-size="64" text-anchor="middle">?</text>
+      <text id="sig" x="412.5" y="318" font-size="78" text-anchor="middle" transform="rotate(-5 412.5 300)">pute</text>
+      <g id="cut"></g>
+      <rect id="hit" x="290" y="16" width="250" height="290"></rect>
+    </svg>
+  </div>
+  <div class="cap">
+    <p>Below the cut, what you keep. Above it, what might grow.</p>
+    <p class="hint" id="hint">Hover above the cut.</p>
+  </div>
+</main>
+<script>
+{
+  const NS = "http://www.w3.org/2000/svg";
+  const R = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  // the square, split at the cut
+  const X0 = 300, X1 = 525, TOP = 24, CUT = 300, BOT = 492;
+
+  // a hand line through points, each segment broken into small wobbles
+  function hand(pts, amp, closed, step) {
+    const P = closed ? pts.concat([pts[0]]) : pts;
+    const out = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[i + 1];
+      const len = Math.hypot(bx - ax, by - ay);
+      const n = Math.max(1, Math.round(len / (step || 18)));
+      const nx = -(by - ay) / (len || 1), ny = (bx - ax) / (len || 1);
+      for (let k = 0; k < n; k++) {
+        const t = k / n, j = (i === 0 && k === 0) ? 0 : R(-amp, amp);
+        out.push([ax + (bx - ax) * t + nx * j, ay + (by - ay) * t + ny * j]);
+      }
+    }
+    out.push(P[P.length - 1].map(v => v + R(-amp, amp) * .5));
+    let d = "M" + out[0][0].toFixed(1) + " " + out[0][1].toFixed(1);
+    for (let i = 1; i < out.length - 1; i++) {
+      const mx = (out[i][0] + out[i + 1][0]) / 2, my = (out[i][1] + out[i + 1][1]) / 2;
+      d += " Q" + out[i][0].toFixed(1) + " " + out[i][1].toFixed(1) + " " + mx.toFixed(1) + " " + my.toFixed(1);
+    }
+    const L = out[out.length - 1];
+    return d + " L" + L[0].toFixed(1) + " " + L[1].toFixed(1);
+  }
+  function path(g, d, w, cls) {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    if (cls) p.setAttribute("class", cls); else p.setAttribute("stroke-width", w);
+    g.appendChild(p);
+    return p;
+  }
+
+  // kept half, solid, the bottom edge wavy like a pen dragged slowly
+  const kept = document.getElementById("kept");
+  path(kept, hand([[X0 + 2, CUT + 4], [X0 - 1, BOT]], 1.6), 3.4);
+  path(kept, hand([[X0 - 14, BOT + 2], [X1 + 4, BOT - 3]], 3.2, false, 12), 3.6);
+
+  // unknown half, a box of uneven dashes
+  const dash = document.getElementById("dash");
+  function dashed(a, b, cls) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let t = R(0, 10);
+    while (t < len) {
+      const d = R(6, 26), e = Math.min(len, t + d);
+      const p = s => [a[0] + (b[0] - a[0]) * s / len, a[1] + (b[1] - a[1]) * s / len];
+      const seg = path(dash, hand([p(t), p(e)], 1.4, false, 8), R(2.2, 3.2));
+      if (cls) seg.classList.add(cls);
+      t = e + R(10, 22);
+    }
+  }
+  const DB = CUT - 22; // the dashed floor sits a little above the cut
+  // the floor of the unknown half is drawn in drawCut, where it follows the top of the word
+  const floorG = document.createElementNS(NS, "g");
+  dash.appendChild(floorG);
+  let floor = [[X0, DB], [X1, DB]];
+  const floorAt = x => {
+    for (let i = 1; i < floor.length; i++) if (floor[i][0] >= x) {
+      const [ax, ay] = floor[i - 1], [bx, by] = floor[i];
+      return ay + (by - ay) * (x - ax) / ((bx - ax) || 1);
+    }
+    return floor[floor.length - 1][1];
+  };
+  function dashedAlong(pts, into) {
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push([pts[i - 1], pts[i], total, l]); total += l; }
+    const at = t => {
+      for (const [a, b, s0, l] of segs) if (t <= s0 + l) { const u = (t - s0) / (l || 1); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
+      return pts[pts.length - 1];
+    };
+    let t = R(0, 8);
+    while (t < total) {
+      const e = Math.min(total, t + R(6, 22)), mid = [];
+      for (let u = t; u < e; u += 3) mid.push(at(u));
+      mid.push(at(e));
+      path(into || floorG, hand(mid, .8, false, 6), R(2.2, 3.2));
+      t = e + R(9, 18);
+    }
+  }
+  // the top edge of the written word, read off a canvas drawn with the same font and tilt
+  function wordTop() {
+    const k = 2, c = document.createElement("canvas");
+    c.width = 800 * k; c.height = 560 * k;
+    const g = c.getContext("2d");
+    g.scale(k, k);
+    g.translate(412.5, 300); g.rotate(-5 * Math.PI / 180); g.translate(-412.5, -300);
+    g.font = '78px "Homemade Apple", cursive';
+    g.textAlign = "center";
+    g.fillText("pute", 412.5, 318);
+    const W = c.width, img = g.getImageData(0, 0, W, c.height).data, out = [];
+    for (let x = X0; x <= X1; x += 2) {
+      let top = null;
+      for (let y = TOP * k; y < (CUT + 80) * k; y++) if (img[(y * W + Math.round(x * k)) * 4 + 3] > 60) { top = y / k; break; }
+      out.push([x, top]);
+    }
+    return out;
+  }
+
+  // the word sits centred on the square. The cut comes in to the p and leaves from the e,
+  // and nothing runs through the word itself
+  const cut = document.getElementById("cut");
+  const sig = document.getElementById("sig");
+  function drawCut() {
+    cut.replaceChildren();
+    const b = sig.getBBox(), a = -5 * Math.PI / 180, cx = 412.5, cy = 300;
+    const rot = (x, y) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)];
+    const join = 318 - 78 * .12;
+    // with Homemade Apple loaded, the ink of the p starts and the tail of the e ends inside the
+    // glyph boxes, so the joins are set by eye on the drawn letters. Any other font uses the box
+    const apple = !!document.fonts && [...document.fonts].some(f => f.family.replace(/["']/g, "") === "Homemade Apple" && f.status === "loaded");
+    const s = apple ? [318, 313] : rot(b.x - 2, join);
+    const e = apple ? [513, 284] : rot(b.x + b.width + 2, join);
+    path(cut, hand([[44, 342], [140, 326], [s[0] - 50, s[1] + 6], s], 2.2, false, 26), 3.6);
+    path(cut, hand([[44, 342], [80, 336]], 1, false, 10), 5);
+    // the floor of the unknown half traces the top of the word, a little above it,
+    // so what might grow sits on pute itself
+    // columns with ink sit 12 above the ink, gaps between letters are bridged, and
+    // the stretches before the p and after the e run back to the box's own corners
+    const top = wordTop(), ink = top.map((p, i) => p[1] === null ? -1 : i).filter(i => i >= 0);
+    const raw = top.map(([x, t], i) => {
+      if (!ink.length) return [x, DB];
+      const f = ink[0], l = ink[ink.length - 1];
+      const yAt = j => top[j][1] - 12;
+      if (i < f) return [x, DB + (yAt(f) - DB) * (i / f)];
+      if (i > l) return [x, yAt(l) + (DB - yAt(l)) * ((i - l) / (top.length - 1 - l || 1))];
+      if (t !== null) return [x, t - 12];
+      const pj = ink.filter(j => j < i).pop(), nj = ink.find(j => j > i);
+      return [x, yAt(pj) + (yAt(nj) - yAt(pj)) * (i - pj) / (nj - pj)];
+    });
+    const wide = raw.map(([x], i) => [x, Math.min(...raw.slice(Math.max(0, i - 6), i + 7).map(p => p[1]))]);
+    floor = wide.map(([x], i) => { const w = wide.slice(Math.max(0, i - 3), i + 4); return [x, w.reduce((a, p) => a + p[1], 0) / w.length]; });
+    floor[0][1] = DB; floor[floor.length - 1][1] = DB;
+    floorG.replaceChildren();
+    dashedAlong(floor);
+    path(cut, hand([e, [e[0] + 40, e[1] + 1], [620, e[1] + 2], [760, e[1] + 3]], 2, false, 26), 3.6);
+    // the right side of the kept half rises to meet the cut where it leaves the e
+    path(cut, hand([[X1, e[1] + 1], [X1 + 2, BOT - 2]], 1.6), 3.4);
+  }
+  drawCut();
+  if (document.fonts) document.fonts.ready.then(drawCut);
+
+  // the outline of the unknown half. At rest it is the box. On hover it keeps changing shape,
+  // each one a different growth the cut might lead to, and its foot always stands on pute
+  const outlineG = document.createElementNS(NS, "g");
+  dash.appendChild(outlineG);
+  const q = document.getElementById("q");
+  const L = X0 + 2, RT = X1 - 4, MID = (L + RT) / 2, HALF = (RT - L) / 2;
+  const box = () => [[L, DB], [X0 + 8, TOP + 4], [X1 - 2, TOP - 4], [RT, DB]];
+  // a curved growth through both corners, wider in the middle, leaning, with bumps for a crown
+  function arc(h, widen, lean, bumps, amp) {
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const t = i / 48, a = Math.PI * (1 - t), r = 1 + (bumps ? amp * Math.abs(Math.sin(bumps * Math.PI * t)) : 0);
+      const w = HALF + widen * Math.sin(Math.PI * t);
+      pts.push([MID + w * Math.cos(a) * r + lean * Math.sin(a), DB - h * Math.sin(a) * r]);
+    }
+    return pts;
+  }
+  const shapes = [
+    // the box again, taller, shorter, flared or narrowed
+    () => { const h = R(70, 270), f = R(-30, 90); return [[L, DB], [L - f, DB - h], [RT + f, DB - h], [RT, DB]]; },
+    // spreading wide and low
+    () => { const h = R(70, 140), f = R(80, 170); return [[L, DB], [L - f, DB - h * .6], [L - f + 12, DB - h], [RT + f - 12, DB - h], [RT + f, DB - h * .6], [RT, DB]]; },
+    // leaning to one side
+    () => { const h = R(120, 260), k = R(-130, 130); return [[L, DB], [L + k, DB - h], [RT + k, DB - h], [RT, DB]]; },
+    // a dome
+    () => arc(R(120, 270), R(-20, 90), R(-40, 40), 0, 0),
+    // a crown of bumps
+    () => arc(R(140, 250), R(20, 100), R(-30, 30), pick([3, 4, 5, 6]), R(.08, .18)),
+    // a peak
+    () => { const h = R(150, 270); return [[L, DB], [MID + R(-80, 80), DB - h], [RT, DB]]; },
+    // steps
+    () => { const n = pick([2, 3, 4, 5]), pts = [[L, DB]]; for (let i = 0; i < n; i++) { const h = R(50, 270); pts.push([L + (RT - L) * i / n, DB - h], [L + (RT - L) * (i + 1) / n, DB - h]); } pts.push([RT, DB]); return pts; },
+    // one tall shoot
+    () => { const h = R(180, 270), w = R(14, 34), x = MID + R(-60, 60); return [[L, DB], [x - w, DB - 30], [x - w * .6, DB - h], [x + w * .6, DB - h], [x + w, DB - 30], [RT, DB]]; },
+    // a tree, a trunk and a round crown
+    () => {
+      const th = R(40, 110), tw = R(12, 24), cx = MID + R(-30, 30), r = Math.min(R(60, 125), (DB - th - 24) / 1.95);
+      const d = Math.asin(Math.min(.9, tw / r)), cy = DB - th - r * Math.cos(d);
+      const pts = [[L, DB], [cx - tw, DB - 14], [cx - tw, DB - th]];
+      for (let i = 0; i <= 36; i++) { const f = Math.PI / 2 + d + (2 * Math.PI - 2 * d) * i / 36; pts.push([cx + r * Math.cos(f), cy + r * Math.sin(f)]); }
+      return pts.concat([[cx + tw, DB - th], [cx + tw, DB - 14], [RT, DB]]);
+    }
+  ];
+  // keep every point of the outline clear of what is already drawn. Over the square it stays
+  // above the line traced along the word, beside the square it stays above the cut
+  const clampP = p => {
+    const x = Math.min(720, Math.max(90, p[0]));
+    const floorY = (x >= X0 && x <= X1) ? floorAt(x) - 6 : DB - 8;
+    return [x, Math.min(floorY, Math.max(14, p[1]))];
+  };
+  function dense(pts) {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 4));
+      for (let k = 1; k <= n; k++) out.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+    }
+    return out;
+  }
+  function outline(pts) {
+    pts = dense(pts).map(clampP);
+    pts[0] = [L, DB]; pts[pts.length - 1] = [RT, DB];
+    outlineG.replaceChildren();
+    // where the outline is pressed down onto the word it would only double the dashes already
+    // there, so only the stretches that stand clear of the word are drawn
+    const clear = ([x, y]) => x < X0 || x > X1 || y < floorAt(x) - 9;
+    let run = [];
+    for (const p of pts) {
+      if (clear(p)) run.push(p);
+      else { if (run.length > 1) dashedAlong(run, outlineG); run = []; }
+    }
+    if (run.length > 1) dashedAlong(run, outlineG);
+    // the question goes to the roomiest point inside the shape, closed along the word,
+    // and shrinks if the shape is narrow, so it never sits outside the outline
+    const poly = pts.concat(floor.slice().reverse());
+    const inside = (x, y) => {
+      let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    const edge = (x, y) => {
+      let m = Infinity;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [ax, ay] = poly[j], [bx, by] = poly[i], dx = bx - ax, dy = by - ay;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) || 1)));
+        m = Math.min(m, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+      }
+      return m;
+    };
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    let best = [MID, (Math.min(...ys) + DB) / 2], room = 0;
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 6)
+      for (let y = Math.min(...ys); y <= DB; y += 6)
+        if (inside(x, y)) { const d = edge(x, y); if (d > room) { room = d; best = [x, y]; } }
+    const size = Math.max(22, Math.min(64, room * 1.5));
+    q.setAttribute("font-size", size.toFixed(0));
+    q.setAttribute("x", best[0].toFixed(1));
+    q.setAttribute("y", (best[1] + size * .34).toFixed(1));
+  }
+  outline(box());
+
+  // hover keeps the outline changing, leaving returns it to the box
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let timer = null;
+  const morph = () => outline(pick(shapes)());
+  function start() {
+    if (timer) return;
+    morph();
+    timer = setInterval(morph, slow ? 700 : 150);
+  }
+  function stop() {
+    clearInterval(timer); timer = null;
+    outline(box());
+  }
+  const hit = document.getElementById("hit");
+  hit.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") start(); });
+  hit.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") stop(); });
+  hit.addEventListener("pointerdown", e => { if (e.pointerType === "touch") timer ? stop() : start(); });
+  if (matchMedia("(hover: none)").matches) document.getElementById("hint").textContent = "Tap above the cut.";
+}
+</script>
+</body>
+</html>

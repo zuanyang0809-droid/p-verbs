@@ -45,16 +45,24 @@ const W = "#ffffff", K = "#000000", G = "#a4a8ab", O = "#f65720", GR = "#59dc12"
 // no black in any set. The outline, the dark side and the small type take another palette color each time
 const MINE = [
   { name: "blue", paper: W, glyph: B, ladder: [["paper"], ["rule", LV], ["dot", B], ["glyph", B], ["bar", B], ["tint", LV, B], ["solid", LV], ["solid", LV], ["dither", B, LV], ["solid", PK]],
-    shade: { face: ["solid", B], light: ["solid", LV], dark: ["dither", B, PK], spec: ["solid", W], rim: Y, shadow: ["dither", B, W] } },
+    shade: { face: ["solid", B], light: ["solid", LV], dark: ["dither", B, PK], spec: ["solid", Y], rim: Y, shadow: ["dither", B, W] } },
   { name: "green", paper: W, glyph: B, ladder: [["paper"], ["rule", LV], ["dot", B], ["base", B], ["dash", GR], ["tick", O], ["glyph", B], ["bar", B], ["bar", O], ["dither", B, GR]],
-    shade: { face: ["solid", GR], light: ["solid", Y], dark: ["solid", B], spec: ["solid", W], rim: O, shadow: ["dither", B, W] } },
+    shade: { face: ["solid", GR], light: ["solid", Y], dark: ["solid", B], spec: ["solid", Y], rim: O, shadow: ["dither", B, W] } },
   { name: "orange", paper: W, glyph: B, ladder: [["paper"], ["rule", PK], ["dot", GR], ["glyph", B], ["bar", GR], ["tint", PK, O], ["solid", O], ["solid", O], ["dither", B, O], ["bar", B]],
     shade: { face: ["solid", O], light: ["solid", PK], dark: ["solid", B], spec: ["solid", Y], rim: GR, shadow: ["dither", O, W] } },
   { name: "yellow", paper: W, glyph: O, ladder: [["paper"], ["rule", G], ["dot", O], ["glyph", O], ["bar", G], ["tint", Y, O], ["solid", Y], ["solid", Y], ["dither", O, Y], ["solid", GR]],
-    shade: { face: ["solid", Y], light: ["dither", Y, W], dark: ["dither", O, Y], spec: ["solid", W], rim: GR, shadow: ["dither", O, W] } },
+    shade: { face: ["solid", Y], light: ["tint", Y, O], dark: ["dither", O, Y], spec: ["solid", PK], rim: GR, shadow: ["dither", O, W] } },
   { name: "pink", paper: W, glyph: B, ladder: [["paper"], ["rule", LV], ["dot", B], ["glyph", B], ["bar", B], ["tint", PK, B], ["solid", PK], ["solid", PK], ["dither", B, PK], ["solid", LV]],
-    shade: { face: ["solid", PK], light: ["tint", W, PK], dark: ["dither", B, PK], spec: ["solid", W], rim: O, shadow: ["dither", B, W] } },
+    shade: { face: ["solid", PK], light: ["tint", PK, B], dark: ["dither", B, PK], spec: ["solid", Y], rim: O, shadow: ["dither", B, W] } },
 ];
+// the ground. The paper is no longer white but one solid palette color per set, one its P and its marks do not use,
+// so the same light field of strips sits on a full color ground
+const GROUND = { blue: O, green: PK, orange: LV, yellow: B, pink: Y };
+for (const s of MINE) {
+  const A = GROUND[s.name]; s.paper = A; s.ground = A;
+  s.ladder = [["ground", A], ...s.ladder.slice(1)];   // paper cells print the ground, edge to edge with no seam, so the ring carries it too
+  s.shade.shadow = ["dither", s.shade.shadow[1], A];   // the cast shadow is checked against the ground, not white
+}
 let SETS = MINE;   // C switches to the reference colors
 addEventListener("keydown", e => { if (e.key === "c" || e.key === "C") SETS = SETS === MINE ? REF : MINE; });
 
@@ -82,6 +90,7 @@ function draw(kind, c1, c2, x, y, s) {
 const GAP = 2;
 function seg(kind, c1, c2, x, y, w, h) {
   if (kind === "paper") return;
+  if (kind === "ground") { cx.fillStyle = c1; cx.fillRect(x, y, w + .5, h + .5); return; }
   w -= GAP; if (w <= 0) return;
   switch (kind) {
     case "rule": cx.fillStyle = c1; cx.fillRect(x, y + h * .45, w, Math.max(1, h * .12)); return;
@@ -95,7 +104,10 @@ function seg(kind, c1, c2, x, y, w, h) {
       for (let u = x + h / 2; u < x + w; u += h) cx.fillText(GLYPH, u, y + h * .55); return;
     case "bar": cx.fillStyle = c1; cx.fillRect(x, y + h * .16, w, h * .66); return;
     case "thin": cx.fillStyle = c1; cx.fillRect(x, y + h * .34, w, h * .32); return;
-    case "tint": { cx.fillStyle = c1; cx.fillRect(x, y, w, h - 1); cx.fillStyle = c2; const d = Math.max(1, h * .11), q = h / 3;
+    case "lines": { cx.fillStyle = c1; cx.fillRect(x, y, w, h); cx.fillStyle = c2; const t = Math.max(1, h * .1); cx.fillRect(x, y + h * .28, w, t); cx.fillRect(x, y + h * .66, w, t); return; }
+    case "plate": cx.fillStyle = c2; cx.fillRect(x, y, w, h); cx.fillStyle = c1; cx.font = `700 ${h * .82}px Arial, "Helvetica Neue", Helvetica, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle";
+      for (let u = x + h / 2; u < x + w; u += h) cx.fillText(GLYPH, u, y + h * .56); return;
+    case "tint": { cx.fillStyle = c1; cx.fillRect(x, y, w, h); cx.fillStyle = c2; const d = Math.max(1, h * .11), q = h / 3;
       for (let i = 0; (i + .5) * q < w; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) cx.fillRect(x + (i + .5) * q - d / 2, y + (j + .5) * q - d / 2, d, d); return; }
     case "solid": cx.fillStyle = c1; cx.fillRect(x, y, w, h - 1); return;
     case "dither": { cx.fillStyle = c2; cx.fillRect(x, y, w, h - 1); cx.fillStyle = c1; const q = h / 4;
@@ -204,7 +216,7 @@ window.bgBloom = 0; window.bgClear = 0; window.pBlack = 0; window.hideBody = fal
 const BLACK_D = ["solid", "#000000"];
 const BLOOM = ["#f65720", "#59dc12", "#1e1cbd", "#a2b0f3", "#ffb1f4", "#fff001", "#a4a8ab", "#000000"].map(c => ({ solid: ["solid", c], bar: ["bar", c], thin: ["thin", c] }));
 let LOCKV = 0, LAST = 0;
-let HIT, TONE, NEAR, DESC, GLYPH = "P";
+let HIT, TONE, NEAR, DESC, GD, GLYPH = "P";
 const PAPER_D = ["paper"];
 const SHADOW_REF = ["dither", "#2a2a2a", "#f4f4f2"];   // the symbol the glyph cells print, it counts 3 2 1 while the P forms
 const t0 = performance.now();
@@ -234,7 +246,13 @@ function frame(now) {
   const rot = (x, y, z) => { const y1 = y * cp - z * sp, z1 = y * sp + z * cp; return [x * cy + z1 * sy, y1, -x * sy + z1 * cy]; };
   const [ox, oy, oz] = rot(0, 0, -2.75), F = .56 / (rows / 2);
   const R = ringAge > 0 ? ringAge * RSPEED - 6 : -99;   // starts inside the P, at its spine
-  cx.fillStyle = (was.paper || PAPER); cx.fillRect(0, 0, cols * S, rows * S);
+  // the base under the strips is the ground, so the seams between strips read as ground. Only while the page clears
+  // the background on scroll does it turn to the white of the page below
+  // was.ground stayed under the whole scene, so after a switch the seams and every mark still sat on the old color.
+  // Now each strip lays its own set's ground under itself (GD), and the base only shows past the grid's last cell.
+  // Once the ring has passed the far corner the base is the new ground too
+  const clearing = window.bgClear > 0, past = R > Math.hypot(cols, rows);
+  cx.fillStyle = clearing ? "#ffffff" : ((past ? now_ : was).ground || PAPER); cx.fillRect(0, 0, cols * S + S, rows * S + S);
   const n = cols * rows; if (!HIT || HIT.length !== n) { HIT = new Uint8Array(n); TONE = new Uint8Array(n); NEAR = new Float32Array(n); }
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const k = y * cols + x;
@@ -264,11 +282,12 @@ function frame(now) {
     }
   }
   const SH = Math.max(2, Math.round(rows * .04)), SX = Math.round(SH * 1.3);   // the cast shadow falls down and right of the light
-  if (!DESC || DESC.length !== n) DESC = new Array(n);
+  if (!DESC || DESC.length !== n) { DESC = new Array(n); GD = new Array(n); }
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const k = y * cols + x, r0 = PD[k];
     // inside the ring, this scene's colors. outside, still the last scene's
     const sc = r0 < R ? now_ : was, sh = sc.shade, L = sc.ladder, top = L.length - 1;
+    GD[k] = clearing ? null : sc.ground;
     // hideBody, the page has its own solid P over this one, so the cell body, its rim and its shadow are not drawn.
     // Their cells are filled by the background like any other, no white gap is left around the letter
     const bodyOff = window.hideBody;
@@ -309,7 +328,8 @@ function frame(now) {
     let wi = Math.floor(hash(y, 7) * WIDTHS.length), x = 0;
     while (x < cols) {
       const d = DESC[y * cols + x], want = WIDTHS[wi++ % WIDTHS.length];
-      let len = 1; while (x + len < cols && len < want && DESC[y * cols + x + len] === d) len++;
+      let len = 1; while (x + len < cols && len < want && DESC[y * cols + x + len] === d && GD[y * cols + x + len] === GD[y * cols + x]) len++;
+      const g = GD[y * cols + x]; if (g && d[0] !== "ground") { cx.fillStyle = g; cx.fillRect(x * S, y * S, len * S + .5, S + .5); }
       seg(d[0], d[1], d[2], x * S, y * S, len * S, S);
       x += len;
     }

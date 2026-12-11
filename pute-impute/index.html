@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imputability shift</title>
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add("embed");</script>
+<meta name="claude:search" content="A looping type animation. The word imputability sits in a yellow highlighter box above the label human, the box stretches across to the label machine, and the letters slide over one by one, swaying forward as they stop like passengers when a bus brakes, then ride back the same way. Set in Arial Bold on white, in the P-verbs site style.">
+<style>
+/* VOICE    the P-verbs site, white paper, Arial Bold set tight, one highlighter block
+   IDEA     a highlighter mark that stretches, and the word riding it like passengers
+   PICTURE  imputability in a yellow box, human under the left end, machine under the right
+   COLOUR   white ground, black ink, highlighter yellow #fff001 from the P-verbs palette
+   LAYOUT   one figure centred in the screen, labels on one line under the box */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--ink-2:light-dark(#555555,#a4a8ab);--hl:#fff001;
+  --face:Arial,"Helvetica Neue",Helvetica,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--face);overflow-x:clip;
+  display:grid;place-items:center;padding:24px max(5vw,16px)}
+.stage{position:relative;width:min(100%,1100px)}
+.track{position:relative;display:flex}
+.box{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hl)}
+.word{position:relative;display:inline-block;vertical-align:top;margin:0;padding:.06em .12em .02em;color:#000;
+  font-weight:700;line-height:1;letter-spacing:-.045em;white-space:nowrap;font-size:80px}
+.word span{display:inline-block;transform-origin:50% 100%;will-change:transform}
+.labels{display:flex;justify-content:space-between;margin-top:14px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.labels span{color:var(--ink)}
+/* ?embed, for a frame on the Pute page. Transparent, always light, no page padding */
+:root.embed{color-scheme:light;--bg:transparent;--ink:#000000}
+:root.embed body{background:transparent;padding:0 2px}
+</style>
+</head>
+<body>
+<div class="stage" id="stage" aria-label="The word imputability moves from human to machine">
+  <div class="track">
+    <div class="box" id="box"></div>
+    <p class="word" id="word" aria-hidden="true"></p>
+  </div>
+  <div class="labels"><span>human</span><span>machine</span></div>
+</div>
+<script>
+{
+  const WORD = "imputability";
+  const stage = document.getElementById("stage");
+  const box = document.getElementById("box");
+  const word = document.getElementById("word");
+  word.innerHTML = [...WORD].map(c => `<span>${c}</span>`).join("");
+  const spans = [...word.children];
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // timeline, in seconds
+  const HOLD = 0.9;        // rest at human
+  const GROW = 1.0;        // box right edge reaches machine
+  const GAP = 0.6;         // pause before the letters go
+  const STAG = 0.13;       // one letter after another, the last letter first
+  const MOVE = 0.85;       // each letter's trip
+  const SWAY = 1.4;        // swaying after the stop
+  const REST = 0.9;        // rest at the far side, the next half holds a little more
+  const N = spans.length;
+  const lettersStart = HOLD + GROW + GAP;
+  const lettersEnd = lettersStart + (N - 1) * STAG + MOVE + SWAY;
+  const SHRINK = 1.0;      // box left edge follows the word to machine
+  const shrinkStart = lettersEnd - 0.6;
+  const LOOP = shrinkStart + SHRINK + REST;
+
+  let W = 0, wordW = 0, dist = 0, t0 = 0;
+
+  function fit() {
+    W = stage.clientWidth;
+    word.style.width = "";
+    word.style.fontSize = "100px";
+    const w100 = word.offsetWidth;
+    const fs = Math.max(28, Math.min(150, 100 * (W * 0.5) / w100));
+    word.style.fontSize = fs + "px";
+    wordW = word.offsetWidth;
+    word.style.width = wordW + "px";
+    dist = W - wordW;
+  }
+
+  const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  // the trip speeds up and stops short, so the stop reads as a brake
+  const trip = p => p < .75 ? 0.62 * Math.pow(p / .75, 2) : 0.62 + 0.38 * Math.sin(((p - .75) / .25) * Math.PI / 2);
+
+  function letter(i, t) {
+    // i counts from the last letter, which leaves first
+    const k = N - 1 - i;
+    const s = t - (lettersStart + k * STAG);
+    if (s <= 0) return [0, 0];
+    if (s < MOVE) {
+      const p = s / MOVE;
+      // inertia while speeding up, the top of the letter lags behind
+      const lean = 6.3 * Math.sin(Math.min(p / .75, 1) * Math.PI) ;
+      return [dist * trip(p), lean];
+    }
+    // the brake, the top keeps going forward, then sways back and settles
+    const u = s - MOVE;
+    const sway = -11.2 * Math.exp(-3.2 * u) * Math.cos(9 * u);
+    return [dist, sway];
+  }
+
+  // one half of the loop, human to machine, in stage coordinates
+  function half(t) {
+    let bw;
+    if (t < HOLD) bw = wordW;
+    else if (t < HOLD + GROW) bw = wordW + (W - wordW) * easeInOut((t - HOLD) / GROW);
+    else bw = W;
+    let bl = 0;
+    if (t >= shrinkStart) bl = dist * easeInOut(Math.min((t - shrinkStart) / SHRINK, 1));
+    return { l: bl, r: bw, ls: spans.map((sp, j) => letter(j, t)) };
+  }
+
+  // the second half is the first one in a mirror, machine back to human,
+  // so the first letter leaves first and the letters lean the other way
+  function draw(t) {
+    const back = t >= LOOP;
+    const h = half(back ? t - LOOP : t);
+    const l = back ? W - h.r : h.l, r = back ? W - h.l : h.r;
+    box.style.left = l + "px";
+    box.style.width = (r - l) + "px";
+    spans.forEach((sp, j) => {
+      let [x, sk] = h.ls[j];
+      if (back) { [x, sk] = h.ls[N - 1 - j]; x = dist - x; sk = -sk; }
+      sp.style.transform = `translateX(${x.toFixed(2)}px) skewX(${sk.toFixed(2)}deg)`;
+    });
+  }
+
+  function frame(now) {
+    if (!t0) t0 = now;
+    draw(((now - t0) / 1000) % (2 * LOOP));
+    if (!still.matches) requestAnimationFrame(frame); else running = false;
+  }
+
+  function start() {
+    fit();
+    if (still.matches) { draw(LOOP - 0.001); return; }
+    t0 = 0;
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  }
+  let running = false;
+
+  const ro = new ResizeObserver(() => { fit(); if (still.matches) draw(LOOP - 0.001); });
+  ro.observe(stage);
+  still.addEventListener("change", start);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+}
+</script>
+</body>
+</html>

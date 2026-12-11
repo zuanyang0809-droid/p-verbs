@@ -51,6 +51,8 @@ i { font-style: italic; }
 .chbar .ptoggle { margin-right: 4px; padding: 6px 9px 5px; border: 0; background: #000; color: #fff; font: 700 var(--fs-m)/1 var(--face); letter-spacing: -.02em; cursor: pointer; }
 .tocdrop { overflow: hidden; max-width: 0; opacity: 0; pointer-events: none; transition: max-width .6s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
 .chbar.open .tocdrop { max-width: calc(100vw - 380px); opacity: 1; pointer-events: auto; }
+/* closed, the chapter list also takes no height. On a phone it wraps into a tall column, and the white bar would cover the page under it */
+.tocdrop { max-height: 0; } .chbar.open .tocdrop { max-height: 70vh; }
 
 /* the contents. One row of chapter numbers in their colors, each title highlights in its own color on hover */
 .toc { display: flex; flex-wrap: wrap; gap: 6px 14px; width: max-content; max-width: calc(100vw - 380px); margin: 0; white-space: nowrap; }
@@ -441,6 +443,7 @@ a.ptoggle { display: inline-block; text-decoration: none; color: #fff !important
 .states span { right: auto; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
 /* the square is blue now, its button and the verbs of change it brings back */
 .states button[data-n="2"] { --on: var(--hl-blue); }
+.states button[data-n="2"] span { color: #fff; }   /* white on the blue, like the other blue labels */
 .fig .s-field[data-shown="2"] .human .frow span.change { color: #fff; background: var(--hl-blue); }
 /* the way into the Library from the bottom left of the Studies, in the space beside the last poster */
 .lib-entry { grid-column: var(--c); align-self: center; justify-self: center; display: grid; gap: 10px; justify-items: start; padding-bottom: 40px; text-decoration: none; color: #000; }
@@ -494,13 +497,13 @@ html[data-pt] .tabs { position: fixed; }
 .d-right .ds li::before { top: 8px; left: 6px; }
 @media (max-width: 900px) { .dict.split { height: auto; grid-template-columns: 1fr; } .d-left { min-height: 70vh; } }
 
-/* ---------- Pute, the black panel. Origin at the top and Usage at the bottom hold the full height, the five senses
-   spread evenly between them with more room above and below than between. The headword's p stands on the same left
+/* ---------- Pute, the black panel. Origin at the top and Usage at the bottom hold the full height, the senses
+   follow straight on from Origin, one under the other. The headword's p stands on the same left
    edge as the sound and forms under it (Arial Bold p has .068em of space before its stem). Scrolling down slides the
    panel out to the right, report.js ---------- */
 .d-stage .dw { margin-left: -.068em; }
 .d-right { display: flex; flex-direction: column; transform: translateX(calc(var(--dx, 0) * 100%)); will-change: transform; }
-.d-right .ds { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; margin: 36px 0; }
+.d-right .ds { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; margin: 24px 0; }
 .d-right .ds li { margin-bottom: 0; }
 .d-right .dn { margin-top: 0 !important; }
 @media (max-width: 900px) { .d-right { transform: none; } }
@@ -542,3 +545,108 @@ main .src { display: none; }
 
 /* Fig. 7.2, a small label over each further row of a group */
 .rf-sub { margin: 14px 0 6px; font: 700 var(--fs-s)/1 var(--font); letter-spacing: .04em; text-transform: uppercase; }
+
+/* ch5 studies, the posters as an index sheet. Black ground, three numbered cells in view, a dot at every corner.
+   Three layers slide in order, the top dots and numbers, the bottom dots and verbs, then the posters */
+.pidx { background: #000; color: #fff; padding: 44px 32px; font-family: var(--font); cursor: pointer; }
+.pidx-view { position: relative; overflow: hidden; margin: -14px -6px; padding: 14px 6px; }
+.pidx-track { display: flex; }
+.pidx-frames { position: absolute; inset: 14px 6px; pointer-events: none; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
+.pidx-bot { transition-delay: .16s; }
+.pidx-posters { transition: transform .8s cubic-bezier(.6, 0, .2, 1) .34s; }
+.pc { flex: 0 0 calc(100% / 3); margin: 0; display: grid; place-items: center; padding: 36px 0; box-sizing: border-box; }
+.pc img { display: block; width: 80%; height: auto; }
+/* the flickering P study, its own black screen between the posters and the Library */
+.flick { position: relative; aspect-ratio: 16 / 9; background: #000; margin-top: 24px; }
+.flick iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+/* the P-sentence slot machine, on white paper after the flickering P */
+.psent { position: relative; aspect-ratio: 16 / 9; background: #fff; margin-top: 24px; }
+.psent iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.pwrite { position: relative; aspect-ratio: 16 / 9; background: #fff; margin-top: 24px; }
+.pwrite iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.pf { flex: 0 0 calc(100% / 3); position: relative; }
+.pf .d { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; }
+.pf .tl { left: 0; top: 0; } .pf .bl { left: 0; top: 100%; }
+.pf .pc-n { position: absolute; left: 12px; top: 12px; font: 700 var(--fs-s)/1 var(--font); }
+.pf .pc-v { position: absolute; right: 12px; bottom: 0; transform: translateY(50%); font: 700 var(--fs-s)/1 var(--font); letter-spacing: .04em; }
+.lib-row { display: flex; justify-content: flex-start; padding: 48px 0 40px; }
+.lib-row .lib-entry { grid-column: auto; }
+@media (max-width: 760px) { .pidx { padding: 28px 16px; } .pc img { width: 80%; } }
+
+/* Compute page, the headword at rest. com, struck out, sits over pute, so the word reads as compute with the machine taken out.
+   It is placed outside the headword's box, so the senses that start from the headword still line up with it */
+.d-stage .dw { position: relative; }
+.dw-com { position: absolute; left: 0; bottom: 100%; margin-bottom: -.12em; color: var(--hl-grey); text-decoration: none; }
+.dw-com::after { content: ""; position: absolute; left: -.04em; right: -.04em; top: 52%; height: .07em; background: var(--hl-orange); transform-origin: left; transition: transform .5s cubic-bezier(.6,0,.2,1); }
+/* on opening, the headword is first the whole word compute. com is struck out, then lifts away and pute closes up to the left */
+.dw-com { transition: color .5s; }
+.dw-pute { display: inline-block; }
+.dw.dw-in .dw-com { color: #000; }
+.dw.dw-in .dw-com::after { transform: scaleX(0); }
+
+/* the Library entry. The line of text sits to the right of the big word, drawn arrows like those of Fig. 4.1 */
+.lib-row .lib-entry { grid-template-columns: auto auto; column-gap: 28px; align-items: end; }
+.lib-row .lib-entry .le-k { grid-column: 1; }
+.lib-row .lib-entry .le-t { grid-column: 1; grid-row: 2; }
+.lib-row .lib-entry .le-s { grid-column: 2; grid-row: 2; position: relative; padding-bottom: .35em; white-space: nowrap; }
+/* from the end of the line, a long hand-drawn arrow up to the Library tab at the top right of the screen */
+.le-arrow { position: absolute; left: calc(100% + 14px); bottom: .55em; width: min(300px, 22vw); height: auto; aspect-ratio: 360 / 280; overflow: visible; }
+.le-arrow path { fill: none; stroke: #000; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .lib-row .lib-entry { grid-template-columns: auto; } .lib-row .lib-entry .le-s { grid-column: 1; grid-row: 3; white-space: normal; } .le-arrow { display: none; } }
+
+/* Fig 7.2, the senses ring, embedded from assets/demos/ring */
+.ring-embed { display: block; width: min(100%, 1100px); aspect-ratio: 1; margin: 0 auto; border: 0; background: transparent; }
+
+/* ---------- the foot of the page (bbar.js). It waits fixed under the page, the page slides up off it, the big P-verb
+   shows first and keeps turning, and the course rows at its top are the last thing uncovered ---------- */
+body.has-pfoot { padding-bottom: var(--pf-h, 100vh); background: linear-gradient(var(--bg), var(--bg)) top / 100% calc(100% - var(--pf-h, 100vh)) no-repeat; }
+.pfoot { position: fixed; left: 0; right: 0; bottom: 0; z-index: -1; height: 100vh; min-height: 560px; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: space-between; padding: 72px 24px 8px; background: #000; color: #fff;
+  font-family: var(--font); font-weight: 700; visibility: hidden; }
+.pfoot.near { visibility: visible; }
+.pf-rows { margin: 0; font-size: var(--fs-s); line-height: 1.35; opacity: 0; transform: translateY(18px); transition: opacity .6s, transform .8s cubic-bezier(.2, .8, .2, 1); }
+.pfoot.end .pf-rows { opacity: 1; transform: none; }
+.pf-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 24px; padding: 10px 0; border-top: 1px solid #fff; }
+.pf-row:last-child { border-bottom: 1px solid #fff; }
+.pf-row > div { min-width: 0; }
+.pf-row dt { display: inline; margin-right: 8px; color: #a4a8ab; text-transform: uppercase; }
+.pf-row dd { display: inline; margin: 0; }
+.pf-row a { color: #fff; text-decoration: none; }
+.pf-row a:hover { background: #fff; color: #000; }
+.pf-word { display: block; perspective: 2400px; color: #fff; }
+.pf-in { display: grid; justify-items: start; transform-style: preserve-3d; will-change: transform; transition: transform 1.4s cubic-bezier(.65, 0, .25, 1); }
+.pf-f, .pf-b { grid-area: 1 / 1; width: max-content; font: 700 100px/.8 var(--font); letter-spacing: -.055em; white-space: nowrap;
+  padding-bottom: .16em; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pf-b { transform: rotateX(180deg); }
+@media (max-width: 760px) { .pf-row { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pf-in, .pf-rows { transition: none; } }
+
+/* three small black pointers beside the first sense, like a selection mark. They come in one after another, left to
+   right, toward the sense, then start again. Once a sense is chosen only the last one stays, still, beside it */
+.dict.split { position: relative; }
+.d-lead { position: absolute; z-index: 2; display: flex; gap: 6px; height: 14px; pointer-events: none; transition: opacity .3s; }
+.d-lead svg { width: 12px; height: 14px; fill: #000; opacity: 0; animation: d-lead 2.4s linear infinite; }
+.d-lead svg:nth-child(2) { animation-delay: .3s; } .d-lead svg:nth-child(3) { animation-delay: .6s; }
+@keyframes d-lead { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
+.d-lead.away { opacity: 0; }
+.d-lead.picked svg { animation: none; opacity: 0; } .d-lead.picked svg:last-child { opacity: 1; }
+@media (max-width: 900px) { .d-lead { display: none; } }
+@media (prefers-reduced-motion: reduce) { .d-lead svg { animation: none; opacity: 1; } }
+
+/* the two research figures on the Pute page, the trade and the shift of who answers, each a frame from its own study */
+.research-embed { display: block; width: min(100%, 900px); margin: 0 auto; border: 0; background: transparent; }
+
+/* the library's scroll cue, held over the full-screen library, comes up after 4 s and goes on the first scroll */
+.scrollcue.libcue { position: fixed; z-index: 30; pointer-events: none; display: none; }
+.scrollcue.libcue.on { display: flex; }
+
+/* pute's class and climb in the black panel, set like the cards in the library. The library is drawn at 1920 by 1080
+   and scaled to the window, so its 16px chips come out at 16px times that scale. These use the same scale to match */
+/* the library frame sits under a 44px bar and scales by the larger of width / 1920 and height / 1080 */
+.dclimb { font-size: max(100vw / 120, (100vh - 44px) / 67.5); margin: 4px 0 24px; }
+.dclimb h4 { margin: 1.125em 0 .625em; font: 700 .8125em/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: #bbb; }
+.dclimb .chip { display: inline-block; font: 700 1em/1 var(--font); padding: .3125em .5625em .1875em; margin: 0 .375em .5em 0; color: #fff; box-shadow: inset 0 0 0 .094em #555; vertical-align: middle; }
+.dclimb .chip.hl { box-shadow: none; }
+.dclimb .chip.ch { background: #1e1cbd; color: #fff; }
+.dclimb .chip.end { background: #fff; color: #000; }
+.dclimb .gt { display: inline-block; font: 700 1em/1 var(--font); color: #777; margin: 0 .5em .5em 0; vertical-align: middle; }

@@ -19,6 +19,8 @@
     color-scheme: light;
   }
   html { background: var(--paper); }
+  /* inside the Research page the frame is sized to this page, so it never scrolls on its own. The page scrolls instead */
+  html.embedded, html.embedded body { overflow: hidden; }
   body { background: var(--paper); color: var(--ink); font-family: var(--face); font-size: var(--fs-m); line-height: 1.55; }
   .wrap { max-width: 1180px; margin: 0 auto; padding-block: 8px 24px;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -49,7 +51,7 @@
   .book img { display: block; height: 100%; width: auto; max-width: none; background: var(--paper);
     box-shadow: 0 0 0 1px rgba(0,0,0,.18), 6px 0 8px -4px rgba(0,0,0,.35); }
   .book .yr { position: absolute; left: 0; top: -24px; padding: 4px 5px 3px; font: 700 var(--fs-s)/1 var(--face); z-index: 2;
-    font-variant-numeric: tabular-nums; background: var(--k); opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; white-space: nowrap; }
+    font-variant-numeric: tabular-nums; background: var(--k); color: var(--kt, var(--ink)); opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; white-space: nowrap; }
   .book .tab { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--k); }
   .book:hover, .book:focus-visible { transform: translateY(-8px); }
   .book:hover .yr, .book:focus-visible .yr, .book[aria-current="true"] .yr, .unit.by-year .yr { opacity: 1; transform: none; }
@@ -64,12 +66,12 @@
   .read figcaption { margin-top: 8px; font-size: var(--fs-s); color: var(--ink-2); }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; }
   .meta span { padding: 5px 7px 4px; font: 700 var(--fs-s)/1 var(--face); }
-  .kind { background: var(--k); }
+  .kind { background: var(--k); color: var(--kt, var(--ink)); }
   .year { background: var(--ink); color: var(--paper); font-variant-numeric: tabular-nums; }
   .read h2 { margin: 18px 0 0; font: 700 var(--fs-l)/1.05 var(--face); letter-spacing: -.035em; text-wrap: balance; }
   .by { margin: 8px 0 0; font-weight: 700; }
   .gives { margin: 22px 0 0; max-width: 52ch; }
-  .gives mark { background: var(--k); color: var(--ink); padding: 0 3px; font-weight: 700; }
+  .gives mark { background: var(--k); color: var(--kt, var(--ink)); padding: 0 3px; font-weight: 700; }
   .h { margin: 30px 0 8px; font: 700 var(--fs-s)/1 var(--face); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
   .used { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .used li { padding: 5px 7px 4px; border: 1px solid var(--ink); font: 700 var(--fs-s)/1 var(--face); }
@@ -125,55 +127,55 @@
 
 <script>
 (() => {
-// the nine, as cited on the research site. k is the color of what they bring, used for where they sit in the argument
-const C = { verbs: "var(--yellow)", hand: "var(--green)", machine: "var(--lavender)", method: "var(--pink)" };
+// the nine, as cited on the research site. k is the chapter that cites each one first, in that chapter's colour
+const C = { ch1: "var(--orange)", ch2: "var(--green)", ch3: "var(--blue)", ch4: "var(--lavender)", ch5: "var(--pink)" };
 const S = [
-  { id: "agre", img: "../../covers/agre-tis.jpg", k: "machine", kind: "Paper", year: 1994, sortName: "Agre",
+  { id: "agre", img: "../../covers/agre-tis.jpg", k: "ch4", kind: "Paper", year: 1994, sortName: "Agre",
     title: "Surveillance and Capture", by: "Philip E. Agre",
     gives: "How a system <mark>captures</mark> what people do. It writes their actions down as a grammar of steps it can record, so the work bends toward what the grammar can hold.",
     used: ["04 Certainty and risk"], cap: "The Information Society, a later issue.",
     cite: "Agre, Philip E. “Surveillance and Capture. Two Models of Privacy.” <i>The Information Society</i> 10, no. 2 (1994): 101–27.",
     link: "https://doi.org/10.1080/01972243.1994.9960162" },
-  { id: "corner", img: "../../covers/corner.jpg", k: "method", kind: "Book", year: 1996, sortName: "Corner",
+  { id: "corner", img: "../../covers/corner.jpg", k: "ch5", kind: "Book", year: 1996, sortName: "Corner",
     title: "Taking Measures Across the American Landscape", by: "James Corner and Alex S. MacLean",
     gives: "Aerial photographs set beside drawings that <mark>measure</mark> the land. Reading a landscape by its measures is a model for reading 581 verbs by where they end.",
-    used: ["Back matter"], cap: "Yale University Press, 1996.",
+    used: ["05 Studies"], cap: "Yale University Press, 1996.",
     cite: "Corner, James, and Alex S. MacLean. <i>Taking Measures Across the American Landscape</i>. New Haven: Yale University Press, 1996." },
-  { id: "levin", img: "../../covers/levin.jpg", k: "verbs", kind: "Book", year: 1993, sortName: "Levin",
+  { id: "levin", img: "../../covers/levin.jpg", k: "ch4", kind: "Book", year: 1993, sortName: "Levin",
     title: "English Verb Classes and Alternations", by: "Beth Levin",
     gives: "Sorts English verbs into classes by how they behave in a sentence. Her <mark>verbs of putting</mark> and verbs of change of state are the two kinds the research keeps returning to.",
     used: ["04 Certainty and risk"], cap: "University of Chicago Press, 1993.",
     cite: "Levin, Beth. <i>English Verb Classes and Alternations. A Preliminary Investigation</i>. Chicago: University of Chicago Press, 1993." },
-  { id: "miller", img: "../../covers/miller-cacm.jpg", k: "verbs", kind: "Paper", year: 1995, sortName: "Miller",
+  { id: "miller", img: "../../covers/miller-cacm.jpg", k: "ch3", kind: "Paper", year: 1995, sortName: "Miller",
     title: "WordNet", by: "George A. Miller",
     gives: "The lexical database every one of the <mark>581 P-verbs</mark> comes from. Each verb is placed by its first sense and followed up the hierarchy to its root.",
     used: ["03 The machine", "Library"], cap: "Communications of the ACM, November 1995.",
     cite: "Miller, George A. “WordNet. A Lexical Database for English.” <i>Communications of the ACM</i> 38, no. 11 (1995): 39–41.",
     link: "https://doi.org/10.1145/219717.219748" },
-  { id: "oed", img: "../../covers/oed.jpg", k: "verbs", kind: "Dictionary", year: 1989, sortName: "Oxford",
+  { id: "oed", img: "../../covers/oed.jpg", k: "ch4", kind: "Dictionary", year: 1989, sortName: "Oxford",
     title: "Compute, v.", by: "Oxford English Dictionary",
     gives: "Compute is com plus <mark>putare</mark>, to reckon, and before that to prune. Cut the com away and what is left is pute, the 582nd P-verb.",
-    used: ["Pute"], cap: "A page of the second edition, 1989.",
+    used: ["04 Certainty and risk", "Compute"], cap: "A page of the second edition, 1989.",
     cite: "<i>Oxford English Dictionary</i>. “Compute, v.” Oxford University Press. https://www.oed.com.",
     link: "https://www.oed.com" },
-  { id: "pye", img: "../../covers/pye.jpg", k: "hand", kind: "Book", year: 1968, sortName: "Pye",
+  { id: "pye", img: "../../covers/pye.jpg", k: "ch4", kind: "Book", year: 1968, sortName: "Pye",
     title: "The Nature and Art of Workmanship", by: "David Pye",
     gives: "The <mark>workmanship of certainty</mark>, where the result is known before you start, and the workmanship of risk, where it is judged along the way. The whole fourth chapter stands on this pair.",
     used: ["04 Certainty and risk", "Fig. 4.1"], cap: "Cambridge University Press, 1968.",
     cite: "Pye, David. <i>The Nature and Art of Workmanship</i>. Cambridge: Cambridge University Press, 1968." },
-  { id: "serra", img: "../../covers/serra.jpg", k: "hand", kind: "Drawing", year: 1967, sortName: "Serra",
+  { id: "serra", img: "../../covers/serra.jpg", k: "ch1", kind: "Drawing", year: 1967, sortName: "Serra",
     title: "Verb List", by: "Richard Serra",
     gives: "Two sheets of verbs in pencil, to roll, to crease, to fold. Each one is <mark>an action to make with</mark>. A list of verbs as a way of working, before it is a way of sorting.",
-    used: ["Back matter"], cap: "Graphite on paper, 1967–68. Museum of Modern Art.",
+    used: ["01 The mouth"], cap: "Graphite on paper, 1967–68. Museum of Modern Art.",
     cite: "Serra, Richard. <i>Verb List</i>. 1967–68. Graphite on paper. Museum of Modern Art, New York.",
     link: "https://www.moma.org/collection/works/152793" },
-  { id: "shneiderman", img: "../../covers/shneiderman.png", k: "machine", kind: "Paper", year: 1983, sortName: "Shneiderman",
+  { id: "shneiderman", img: "../../covers/shneiderman.png", k: "ch4", kind: "Paper", year: 1983, sortName: "Shneiderman",
     title: "Direct Manipulation", by: "Ben Shneiderman",
     gives: "Act on the thing you can see, and the computer seems to fade into the background. Point, <mark>press</mark>, drag, the hand's verbs carried onto the screen.",
     used: ["04 Certainty and risk"], cap: "First page of the article, Computer, August 1983.",
     cite: "Shneiderman, Ben. “Direct Manipulation. A Step Beyond Programming Languages.” <i>Computer</i> 16, no. 8 (1983): 57–69.",
     link: "https://doi.org/10.1109/MC.1983.1654471" },
-  { id: "wiki", img: "../../covers/wiki-pe.png", k: "verbs", kind: "Website", year: 2026, sortName: "Wikipedia",
+  { id: "wiki", img: "../../covers/wiki-pe.png", k: "ch1", kind: "Website", year: 2026, sortName: "Wikipedia",
     title: "Pe and Printing Press", by: "Wikipedia",
     gives: "Pe, the Semitic letter behind P, first drawn as <mark>a mouth</mark>. And the printing press, where the hand pulled a bar and one page came out.",
     used: ["01 The mouth", "02 The hand"], cap: "The Phoenician letter pe.",
@@ -189,7 +191,7 @@ const books = {}, RATIO = {};
 S.forEach(s => {
   const b = document.createElement("button");
   b.type = "button"; b.className = "book"; b.dataset.id = s.id; b.setAttribute("role", "listitem");
-  b.style.setProperty("--k", C[s.k]);
+  b.style.setProperty("--k", C[s.k]); b.style.setProperty("--kt", s.k === "ch3" ? "#fff" : "#000");
   b.setAttribute("aria-label", `${s.title}, ${s.by}, ${s.year}`);
   b.innerHTML = `<span class="yr">${s.year}</span><img src="${s.img}" alt=""><span class="tab"></span>`;
   b.addEventListener("click", () => select(s.id, true));
@@ -214,7 +216,7 @@ function flow() {
 function select(id, scroll) {
   current = id; const s = S.find(x => x.id === id), i = list().indexOf(s);
   Object.values(books).forEach(b => b.setAttribute("aria-current", b.dataset.id === id ? "true" : "false"));
-  read.style.setProperty("--k", C[s.k]);
+  read.style.setProperty("--k", C[s.k]); read.style.setProperty("--kt", s.k === "ch3" ? "#fff" : "#000");
   read.innerHTML = `
     <figure><img src="${s.img}" alt="Cover of ${s.title}"><figcaption>${s.cap}</figcaption></figure>
     <div>
@@ -268,7 +270,8 @@ sort("yr"); select("pye", false);
 // the covers decide their own widths once they have loaded, then the bays are filled again
 Promise.all(Object.values(books).map(b => { const i = b.querySelector("img"); return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); })).then(() => { flow(); select(current, false); });
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { flow(); select(current, false); }, 120); });
-  if (parent !== window) new ResizeObserver(() => parent.postMessage({ shelfH: document.documentElement.scrollHeight }, "*")).observe(document.body);
+  if (parent !== window) document.documentElement.classList.add("embedded");
+  if (parent !== window) new ResizeObserver(() => parent.postMessage({ shelfH: Math.ceil(document.querySelector("main").getBoundingClientRect().bottom + scrollY) }, "*")).observe(document.querySelector("main"));   // the height of what is on the shelf page, not of the frame, so the frame can also shrink
 })();
 </script>
 </body>

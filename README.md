@@ -8,7 +8,7 @@ Final project for VIS 2489 Parts of Speech, Harvard Graduate School of Design, f
 - `p-research/library.html`, Library, all 581 P-verbs from WordNet 3.0
 - `p-research/pute.html`, Compute, the 582nd P-verb, *pute*
 
-`p-home`, `pute-word` and `pute-senses` hold the animations the pages load.
+The other folders, `p-home`, `p-flicker`, `p-sentence`, `p-write`, `pute-word`, `pute-senses`, `pute-into`, `pute-cut`, `pute-fold` and `pute-impute`, hold the animations and demos the pages load.
 
 To run it locally, serve the repository root, for example `python3 -m http.server`, and open `http://localhost:8000/p-research/`.
 

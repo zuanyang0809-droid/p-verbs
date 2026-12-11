@@ -92,6 +92,8 @@
 /* 08 Stake, the prompts crossed by the bars, the key line and table clear of them on the right */
 .s8 .s8-p { left: 96px; font-family: var(--display); font-size: 72px; font-weight: 500; line-height: 1; }
 .s8 #s8-p1 { top: 150px; } .s8 #s8-p2 { top: 240px; }
+/* the two prompts sit over the rays on a strip of white paper, so no ray cuts through a letter */
+.s8 .s8-p { z-index: 2; background: #fff; padding: .04em .14em .08em; margin-left: -.14em; }
 .s8 .s8-key { left: 900px; top: 430px; width: 920px; font-family: var(--display); font-weight: 700; font-size: 56px; line-height: 1.2; }
 .s8-bars { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; mix-blend-mode: difference; }
 .s8-bars path { fill: none; stroke: var(--ink); stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; }

@@ -1,0 +1,100 @@
+<meta charset="utf-8">
+<title>p, flicker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* A study after a video of portraits in a grid that splits from one cell to thousands and back, every cell
+   flickering to another face. Here every cell is a P, from the fonts on a Mac and from the apps that use P as their mark.
+   Single look, black cells on white rules, white letters. Arial for the labels, lowercase. */
+:root { --ground: #000000; --rule: #ffffff; --ink: #ffffff; --dim: #a4a8ab; --face: Arial, "Helvetica Neue", Helvetica, sans-serif; color-scheme: dark; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--face); overflow: hidden; cursor: pointer; user-select: none;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.lab { position: fixed; z-index: 2; padding: 4px 6px 3px; background: var(--ground); font: 700 12px/1.2 var(--face); letter-spacing: .02em; pointer-events: none; }
+#name { left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+#count { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); color: var(--dim); font-weight: 400; }
+#hint { right: max(12px, env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); color: var(--dim); font-weight: 400; }
+</style>
+
+<canvas id="cv" aria-label="a grid of the letter p in many fonts and app marks, splitting into more and more cells, each one flickering"></canvas>
+<div class="lab" id="name" hidden>p</div>
+<div class="lab" id="hint">click to pause</div>
+<script>if (/[?&]embed/.test(location.search)) document.getElementById("hint").hidden = true;   // inside the Research page the row is clicked, not this</script>
+
+<script>
+(async () => {
+const cv = document.getElementById("cv"), g = cv.getContext("2d");
+const nameEl = document.getElementById("name"), hintEl = document.getElementById("hint");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// every P. Fonts are drawn at 1000 units with their own box, app marks on a 24 unit square
+const raw = await fetch("p-glyphs.json").then(r => r.json());
+const P = raw.map(p => ({ name: p.n, kind: p.k, path: new Path2D(p.d), b: p.b }));
+
+// the grid steps like the video, one cell, then halving again and again, then back to a calm few columns
+const STEPS = [[2, 2.4],   // it opens on two P's, never one
+   [4, 1.6], [8, 1.8], [16, 1.6], [32, 2.4], [12, 2.2], [6, 2.0], [3, 1.6]];
+const RATIO = .66;   // cell width over height, close to a portrait
+
+let W, H, dpr, cols = 0, rows = 0, cw = 0, ch = 0, ox = 0, oy = 0, cells = [];
+const rand = n => Math.floor(Math.random() * n);
+const nextIn = () => 60 + Math.random() * 90;
+
+function size() {
+  dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function grid(n, now) {
+  cols = n; cw = W / cols; ch = cw / RATIO;
+  // one or two cells stand alone in the middle, as in the video, from four on the grid fills the screen
+  if (n <= 2) { ch = Math.min(H * .78, ch); cw = ch * RATIO; rows = 1; }
+  // whole rows only. The rows are stretched a little to fill the height, so no cell, and no P, is cut by the edge
+  else { rows = Math.max(1, Math.round(H / ch)); ch = H / rows; }
+  ox = (W - cols * cw) / 2; oy = n <= 2 ? (H - ch) / 2 : (H - rows * ch) / 2;
+  cells = Array.from({ length: cols * rows }, () => ({ p: rand(P.length), t: now + Math.random() * 150 }));
+  g.fillStyle = n <= 2 ? "#000" : "#fff"; g.fillRect(0, 0, W, H);
+  cells.forEach((c, i) => draw(i));
+}
+function draw(i) {
+  // cell edges are snapped to whole screen pixels and every rule is exactly one screen pixel, so all the lines
+  // weigh the same. Cells whose edges fell between pixels used to blur into thicker or thinner lines
+  const c = cells[i], col = i % cols, row = Math.floor(i / cols), line = cols <= 2 ? 0 : 1;
+  const X = k => Math.round((ox + k * cw) * dpr), Y = k => Math.round((oy + k * ch) * dpr);
+  const x0 = X(col) + line, y0 = Y(row) + line, x1 = X(col + 1), y1 = Y(row + 1), w = x1 - x0, h = y1 - y0;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#000"; g.fillRect(x0, y0, w, h);
+  const p = P[c.p], [bx, by, bw, bh] = p.b, fit = p.kind === "app" ? .58 : .66;
+  const s = Math.min(w * fit / bw, h * fit / bh);
+  g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  g.translate(x0 + w / 2 - (bx + bw / 2) * s, y0 + h / 2 - (by + bh / 2) * s); g.scale(s, s);
+  g.fillStyle = "#fff"; g.fill(p.path); g.restore();
+}
+
+let clock = (+new URLSearchParams(location.search).get("at") || 0) * 1000, last = null, paused = false, step = -1, stepStart = 0;
+const TOTAL = STEPS.reduce((a, s) => a + s[1], 0);
+function frame(now) {
+  if (last !== null && !paused) clock += Math.min(100, now - last);
+  last = now;
+  // which step of the grid we are on
+  let at = (clock / 1000) % TOTAL, k = 0;
+  while (at > STEPS[k][1]) { at -= STEPS[k][1]; k++; }
+  if (k !== step) { step = k; grid(STEPS[k][0], clock); }
+  if (!paused) {
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      if (clock >= c.t) { let n = rand(P.length); if (n === c.p) n = (n + 1) % P.length; c.p = n; c.t = clock + (REDUCED ? 2000 : nextIn()); draw(i); }
+    }
+  }
+  const lead = cells[cols <= 2 ? 0 : Math.floor(cells.length / 2 + cols / 2)];
+  // no source name on screen. The P's speak for themselves
+  requestAnimationFrame(frame);
+}
+function toggle() { paused = !paused; hintEl.textContent = paused ? "click to go on" : "click to pause"; }
+addEventListener("click", toggle);
+addEventListener("keydown", e => { if (e.key === " ") { e.preventDefault(); toggle(); } });
+addEventListener("resize", () => { size(); step = -1; });
+size();
+if (REDUCED) { STEPS.splice(0, STEPS.length, [8, 3600]); }
+requestAnimationFrame(frame);
+})();
+</script>
