@@ -286,7 +286,14 @@ a.ptoggle { display: inline-block; text-decoration: none; color: #fff !important
 @media (max-width: 760px) { .posters { grid-template-columns: 1fr 1fr; gap: 28px 12px; } .pst { grid-column: auto; transform: none; } }
 
 /* ---------- 06 Proposal. Plain prose like a document, one face, one size ---------- */
-.toc a[href="#proposal"] { --c: var(--hl-yellow); }
+.toc a[href$="#proposal"] { --c: #000; --ci: #fff; }
+/* the proposal in the back matter, one black button that downloads the printed PDF */
+.prop-dl { margin: 10px 0 28px 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.prop-btn { display: inline-flex; align-items: baseline; gap: 10px; padding: 9px 12px 8px; background: #000; color: #fff; font: 700 var(--fs-m)/1 var(--font); text-decoration: none; }
+.prop-btn span { font-size: var(--fs-s); color: var(--hl-grey); }
+.prop-btn:hover { background: var(--hl-orange); color: #000; } .prop-btn:hover span { color: #000; }
+.prop-note { font-size: var(--fs-s); color: var(--ink-2); }
+@media (max-width: 760px) { .prop-dl { margin-left: 0; } }
 .essay { margin-left: 56px; max-width: 68ch; font: 400 var(--fs-m)/1.65 var(--font); color: var(--ink); }
 .essay p { margin: 0 0 1em; }
 .essay h3 { margin: 1.65em 0 0; font: 700 var(--fs-m)/1.65 var(--font); letter-spacing: 0; text-transform: none; }
