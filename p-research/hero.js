@@ -6,7 +6,7 @@
 (() => {
 window.pLibrary = window.pLibrary || fetch("p-library.json").then(r => r.json());
 const pin = document.querySelector(".pin"), cell = pin.querySelector(".cellp"), cv = pin.querySelector(".solidp"), cx = cv.getContext("2d");
-const slot = document.querySelector(".p-slot"), rest = document.querySelector(".title .rest"), sub = document.querySelector(".title .sub");
+const slot = document.querySelector(".p-slot"), rest = document.querySelector(".title .rest"), sub = document.querySelector(".title .sub"), dl = document.querySelector(".title .hero-dl");
 const bl = document.querySelector(".title .bl"), hint = pin.querySelector(".scrollcue");
 const FONT = s => `700 ${s}px Arial, "Helvetica Neue", Helvetica, sans-serif`;
 const smooth = u => u * u * (3 - 2 * u), clamp01 = v => Math.max(0, Math.min(1, v));
@@ -78,6 +78,7 @@ function update() {
   slot.style.opacity = 1 - hand;
   const show = span(te, .38, .62);
   rest.style.opacity = show; sub.style.opacity = show;
+  if (dl) { dl.style.opacity = show; dl.style.pointerEvents = show > .5 ? "auto" : "none"; }   // the proposal comes in with the subtitle
   document.body.classList.toggle("past", te > .64);   // the tabs and the P come in as soon as the title stands
   if (te > .8 && !locked) { locked = true; cell.style.display = "none"; }
   // while the reader has scrolled but the cells are still turning into a P, keep checking

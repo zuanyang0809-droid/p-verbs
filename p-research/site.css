@@ -293,6 +293,8 @@ a.ptoggle { display: inline-block; text-decoration: none; color: #fff !important
 .prop-btn span { font-size: var(--fs-s); color: var(--hl-grey); }
 .prop-btn:hover { background: var(--hl-orange); color: #000; } .prop-btn:hover span { color: #000; }
 .prop-note { font-size: var(--fs-s); color: var(--ink-2); }
+/* the same button under the title, so the proposal stands at the start of the report too */
+.title .hero-dl { margin: 22px 0 0; opacity: 0; pointer-events: none; }
 @media (max-width: 760px) { .prop-dl { margin-left: 0; } }
 .essay { margin-left: 56px; max-width: 68ch; font: 400 var(--fs-m)/1.65 var(--font); color: var(--ink); }
 .essay p { margin: 0 0 1em; }
